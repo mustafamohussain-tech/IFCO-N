@@ -205,6 +205,7 @@
   css.textContent += ".pf{display:flex;flex-direction:column;gap:8px;padding-top:2px}.pf-top{display:flex;align-items:baseline;gap:8px}.pf-top .x-small{font-variant-numeric:tabular-nums}.pf-g{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.pf-gh{display:flex;align-items:center;gap:8px;padding:7px 12px;min-height:50px}.pf-gh b{font-size:13.5px;font-weight:800}.pf-gh .n{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--soft-2);color:var(--ink-2);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}.pf-gh .pf-up{margin-inline-start:auto}.pf-up{position:relative;overflow:hidden;cursor:pointer}.pf-up input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pf-up:focus-within{box-shadow:0 0 0 4px var(--accent-ring)}.pf-list{border-top:1px solid var(--row-line)}.pf-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--row-line)}.pf-list>:last-child{border-bottom:0}.pf-row.open{background:var(--field-bg);border-bottom-color:transparent}.pf-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-heading);font-size:10.5px;font-weight:800;letter-spacing:.3px}.pf-ic.bad{background:var(--bad-tint);color:var(--bad-fg)}.pf-ic.info{background:var(--info-tint);color:#2A4E9B}.pf-ic.good{background:var(--good-tint);color:var(--good-fg)}.pf-ic.warn{background:var(--warn-tint);color:var(--warn-fg)}.pf-ic.neutral{background:var(--neutral-tint);color:var(--neutral-fg)}.pf-main{border:0;background:none;font:inherit;color:inherit;text-align:right;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}span.pf-main{cursor:default}.pf-main b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf-main .x-small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.pf-main .x-bar{margin-top:6px}.pf-main .err{color:var(--bad-fg);font-weight:700}.pf-acts{display:flex;align-items:center;gap:4px}.pf-acts .icon-btn{width:36px;height:36px}.pf-acts .x-small{font-variant-numeric:tabular-nums;min-width:36px;text-align:center}.pf-more{padding:2px 12px 12px;background:var(--field-bg);border-bottom:1px solid var(--row-line);display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px 10px;align-items:end}.pf-more>.x-alert,.pf-ma{grid-column:1/-1}.pf-ma{display:flex;gap:8px;flex-wrap:wrap}@media (max-width:760px){.pf-more{grid-template-columns:1fr}.pf-gh{padding:7px 10px}.pf-row{padding:8px 10px}}";
   css.textContent += ".ep{display:flex;flex-direction:column;gap:12px;min-width:0}.ep-top{display:flex;align-items:center;gap:8px}.ep-head{display:flex;flex-direction:column;gap:12px}.ep-id{display:flex;align-items:center;gap:14px;min-width:0}.ep-id .x-av{width:58px;height:58px;border-radius:16px;font-size:24px;flex-shrink:0}.ep-id .t{display:flex;flex-direction:column;gap:3px;min-width:0}.ep-id h2{font-family:var(--font-heading);font-size:20px;font-weight:800;line-height:1.3;text-wrap:balance}.ep-id .x-small{font-variant-numeric:tabular-nums}.ep-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ep-pills .x-pill{display:inline-flex;align-items:center;gap:4px}.ep-kh{margin-bottom:-4px}.ep-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.ep-k>div{background:var(--field-bg);border:1px solid var(--line-3);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.ep-k .l{font-size:12px;font-weight:700;color:var(--muted)}.ep-k .n{font-family:var(--font-heading);font-size:22px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.ep-k .n small{font-size:13px;font-weight:700;color:var(--muted)}.ep-k .n.warn{color:var(--warn-fg)}.ep-k .n.bad{color:var(--bad-fg)}.ep-k .n.good{color:var(--good-fg)}.ep-k .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep-km{padding:12px 20px;border-bottom:1px solid var(--line-3)}.ep-mh{padding:10px 20px;border-bottom:1px solid var(--line-3)}.ep-tabs{width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}.ep-tabs::-webkit-scrollbar{display:none}.ep-tabs button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}.ep-tabs .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent-tint);color:var(--accent);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}.ep-tabs .dot{width:7px;height:7px;border-radius:50%;background:var(--bad-fg)}.ep-info{display:flex;flex-direction:column;gap:12px}.em-sch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.em-sch.full,.em-sum.full{grid-column:1/-1}.em-sum{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 12px;border-radius:12px;background:var(--field-bg);border:1px solid var(--line-3);font-size:12.5px;color:var(--muted)}.em-sum b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}.er-list{display:flex;flex-direction:column}.er-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:start;gap:12px;padding:12px 20px;border-bottom:1px solid var(--row-line)}.er-list>:last-child{border-bottom:0}.er-row.open{background:var(--field-bg);border-bottom-color:transparent}.er-row.done .ic,.er-row.done .er-main b{opacity:.6}.er-main{display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:2px}.er-main b{font-size:14px;font-weight:700;overflow-wrap:anywhere}.er-main .x-small{font-variant-numeric:tabular-nums}.er-main .d{font-size:12.5px;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}.er-main .back{display:inline-flex;align-items:center;gap:4px;color:var(--good-fg);font-weight:700}.er-side{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}.er-side .icon-btn{width:36px;height:36px}.er-pnl{padding:4px 20px 16px;background:var(--field-bg);border-bottom:1px solid var(--row-line);display:flex;flex-direction:column;gap:10px}.er-pnl.new{padding-top:14px;border-top:1px solid var(--line-3)}.er-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.er-form .full{grid-column:1/-1}.er-file{display:flex;align-items:center;gap:6px;min-height:40px;min-width:0}.er-file .nm{font-size:12.5px;color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.er-file .icon-btn{width:32px;height:32px}.ep-chk .x-li .x-btn{flex-shrink:0}.rc-depts{padding-bottom:6px}.rc-dh{display:flex;align-items:center;gap:8px;background:var(--field-bg)}.rc-dh b{font-size:12.5px;font-weight:800;color:var(--ink-2)}.rc-dh span{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--soft-2);color:var(--ink-2);font-size:11.5px;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}.rc-prev{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.rc-pv{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid var(--row-line);background:none;font:inherit;color:inherit;text-align:right;cursor:pointer;min-width:0}.rc-pv:last-child{border-bottom:0}.rc-pv:hover{background:var(--field-bg)}.rc-pv .ab-who{flex:1 1 auto}.rc-pa{display:flex;flex-direction:column;gap:2px;font-size:12.5px}.rc-pa b{font-size:13px}@media (max-width:760px){.ep-id .x-av{width:48px;height:48px;font-size:20px;border-radius:14px}.ep-id h2{font-size:18px}.ep-k{grid-template-columns:repeat(2,minmax(0,1fr))}.ep-km,.ep-mh{padding-inline:14px}.ep-tabs{width:auto}.er-row{grid-template-columns:36px minmax(0,1fr);padding:12px 14px}.er-row .ic{width:36px;height:36px}.er-side{grid-column:1/-1;justify-content:flex-start}.er-pnl{padding:4px 14px 14px}.er-form,.em-sch{grid-template-columns:1fr}}";
   css.textContent += ".ep-k.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:760px){.ep-k.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}";
+  css.textContent += ".enr .em-dev .x-select{width:auto;min-width:130px}.enr .x-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.enr .x-pill.live::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;animation:enrP 1.2s ease-in-out infinite}@keyframes enrP{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.enr .x-pill.live::before{animation:none}}";
   document.head.appendChild(css);
   try { if (typeof IC !== 'undefined' && !IC.pen) IC.pen = '<path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke-width="1.8"/>'; } catch (e) {}
 
@@ -218,7 +219,7 @@
   }
   function initial(n) { return String(n || '?').trim().charAt(0) || '?'; }
   function errText(code) {
-    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', range: 'الفترة طويلة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
+    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
   }
 
   // ═════════════ لوحة الحضور ═════════════
@@ -758,7 +759,7 @@
   }
   function methodFields(pre, method, pin) {
     return '<div class="x-field"><span class="x-label" id="' + pre + 'MethodL">طريقة البصمة</span><div class="x-seg full" id="' + pre + 'Method" role="tablist" aria-labelledby="' + pre + 'MethodL">' + methodSeg(method, pre + 'PinW') + '</div></div>' +
-      '<div class="x-field" id="' + pre + 'PinW"' + (method === 'device' ? '' : ' style="display:none;"') + '><label for="' + pre + 'Pin">رقم البصمة</label><input type="text" id="' + pre + 'Pin" class="x-input' + (pre === 'ed' ? ' sm' : '') + '" dir="ltr" style="text-align:right;" inputmode="numeric" autocomplete="off" maxlength="24" value="' + esc(pin || '') + '"></div>';
+      '<div class="x-field" id="' + pre + 'PinW"' + (method === 'device' ? '' : ' style="display:none;"') + '><label for="' + pre + 'Pin">رقم البصمة</label><input type="text" id="' + pre + 'Pin" class="x-input' + (pre === 'ed' ? ' sm' : '') + '" dir="ltr" style="text-align:right;" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="تلقائي" value="' + esc(pin || '') + '"></div>';
   }
   window.emMethod = function (b) {
     window.emKind(b);
@@ -767,7 +768,7 @@
   };
   function methodOf(pre) {
     const m = segVal(pre + 'Method') || 'app', pin = m === 'device' ? val(pre + 'Pin') : '';
-    if (m === 'device' && !/^[A-Za-z0-9]{1,24}$/.test(pin)) { showToast('اكتب رقم البصمة', 'error'); const i = document.getElementById(pre + 'Pin'); if (i) i.focus(); return null; }
+    if (m === 'device' && pin && !/^[A-Za-z0-9]{1,24}$/.test(pin)) { showToast('رقم البصمة أرقام أو حروف إنجليزية بس', 'error'); const i = document.getElementById(pre + 'Pin'); if (i) i.focus(); return null; }
     return { method: m, pin: pin };
   }
   window.emKind = function (b) {
@@ -988,6 +989,7 @@
       em.err = '';
       em.rows = (d.rows || []).slice().sort(function (a, b) { return (a.disabled - b.disabled) || a.name.localeCompare(b.name, 'ar'); });
       em.shifts = d.shifts || [];
+      em.devs = d.devs || [];
       em.def = d.def || { start: '08:00', end: '16:00', grace: 0 };
       em.today = d.today || getTodayDateStr();
       const depts = {};
@@ -1124,6 +1126,7 @@
     if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' });
     epLoadAtt(em.p.month);
     epLoadRecs();
+    enrResume();
   };
   window.epBack = function () { em.open = ''; em.p = null; em.confirm = ''; emView(); };
   function epRow() { return em.rows.find(function (r) { return r.username === em.open; }) || null; }
@@ -1534,9 +1537,86 @@
   };
   window.olClear = function (btn) { emPost({ action: 'empOffboard', target: em.open, op: 'clear' }, 'انلغى ترك العمل', btn); };
 
+  // ── جهاز البصمة: الموظف ينسجل على الجهاز وبصمته تنطلب من هنا (الجهاز يطلع شاشة البصمة)
+  let enr = { u: '', v: null, busy: false, sync: 0, timer: 0, t0: 0 };
+  const ENR_ST = { sync: ['outline', 'جاري تجهيز الجهاز'], pending: ['outline', 'بانتظار الجهاز'], sent: ['warn', 'الجهاز ينتظر البصمة'], done: ['good', 'انسجلت البصمة'], failed: ['bad', 'ما انسجلت'], timeout: ['bad', 'انتهى الوقت'] };
+  function enrLive(v) { return !!v && (v.status === 'pending' || v.status === 'sent'); }
+  function epEnrHtml(r) {
+    const devs = em.devs || [];
+    const mine = enr.u === r.username;
+    const v = mine && enr.v ? enr.v : r.enr;
+    const st = mine && enr.sync ? 'sync' : v ? (v.status === 'failed' && v.ret === 'timeout' ? 'timeout' : v.status) : '';
+    const live = st === 'sync' || enrLive(v);
+    const dev = (v && devs.find(function (d) { return d.sn === v.sn; })) || devs[0] || null;
+    const on = devs.some(function (d) { return d.online; });
+    const sub = (r.pin ? 'رقم <bdi dir="ltr">' + esc(r.pin) + '</bdi>' : 'بدون رقم') + ' · ' + (dev ? esc(dev.name) : 'ما أكو جهاز');
+    let side = r.onDev === true ? '<span class="x-pill good">على الجهاز</span>' : r.onDev === false ? '<span class="x-pill outline">مو على الجهاز</span>' : '';
+    if (ENR_ST[st]) side += '<span class="x-pill ' + ENR_ST[st][0] + (live ? ' live' : '') + '" role="status">' + ENR_ST[st][1] + (st === 'failed' && v.ret && v.ret !== 'cancel' ? ' <bdi dir="ltr">(' + esc(v.ret) + ')</bdi>' : '') + '</span>';
+    if (devs.length && !on) side += '<span class="x-pill warn">الجهاز مقطوع</span>';
+    const sel = devs.length > 1 && !live ? '<select id="enrDev" class="x-select sm" aria-label="الجهاز">' + devs.map(function (d) { return '<option value="' + esc(d.sn) + '"' + (dev && d.sn === dev.sn ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select>' : '';
+    const again = st === 'failed' || st === 'timeout';
+    const btn = devs.length ? '<button type="button" class="x-btn sm' + (r.onDev && !again ? ' ghost' : '') + '" id="enrBtn" onclick="emEnroll()"' + (live || enr.busy || !on ? ' disabled' : '') + '>' + ic('fingerprint', 15) + (again ? 'إعادة التسجيل' : 'تسجيل بصمة') + '</button>' : '';
+    return '<div class="em-dev"><span class="ic pine" style="width:36px;height:36px;">' + ic('fingerprint', 18) + '</span>' +
+      '<span class="t"><b style="font-size:13.5px;">جهاز البصمة</b><span class="x-small">' + sub + '</span></span>' + side + sel + btn + '</div>';
+  }
+  function enrPaint() { const box = document.getElementById('epEnr'), r = epRow(); if (box && r) box.innerHTML = epEnrHtml(r); }
+  function enrStop() { if (enr.timer) clearTimeout(enr.timer); enr.timer = 0; }
+  function enrResume() {
+    enrStop();
+    const r = epRow();
+    enr = { u: r ? r.username : '', v: r ? r.enr : null, busy: false, sync: 0, timer: 0, t0: Date.now() };
+    if (r && enrLive(r.enr)) enrTick();
+  }
+  function enrTick() {
+    enrStop();
+    const u = enr.u;
+    enr.timer = setTimeout(function () {
+      enr.timer = 0;
+      if (em.open !== u || enr.u !== u) return;
+      hrGet('attDevEnrollStatus&target=' + encodeURIComponent(u)).then(function (d) {
+        if (em.open !== u || enr.u !== u) return;
+        if (d.result === 'success' && d.enr) {
+          enr.v = d.enr;
+          const r = epRow();
+          if (r && d.enr.status === 'done') { r.enr = d.enr; if (d.onDev != null) r.onDev = d.onDev; if (d.enr.pin) r.pin = d.enr.pin; showToast('انسجلت البصمة', 'success'); }
+          enrPaint();
+          if (!enrLive(d.enr)) return;
+        }
+        if (Date.now() - enr.t0 < 6 * 60000) enrTick();
+      }).catch(function () { if (em.open === u && Date.now() - enr.t0 < 6 * 60000) enrTick(); });
+    }, 3000);
+  }
+  window.emEnroll = function () {
+    const r = epRow();
+    if (!r || enr.busy) return;
+    const sel = document.getElementById('enrDev');
+    const sn = sel ? sel.value : (enr.u === r.username && enr.sn) || '';
+    enrStop();
+    enr = { u: r.username, v: enr.u === r.username ? enr.v : null, busy: true, sync: enr.u === r.username ? enr.sync : 0, timer: 0, t0: Date.now(), sn: sn };
+    enrPaint();
+    attPost({ action: 'attDevEnroll', target: r.username, sn: sn }).then(function (d) {
+      if (enr.u !== r.username) return;
+      enr.busy = false;
+      if (d.result !== 'success') {
+        // الجهاز يرسل أرقام مستخدميه أول مرة — نعيد المحاولة وحدنا
+        if (d.error === 'dev_sync' && enr.sync < 9 && em.open === r.username) { enr.sync++; enrPaint(); enr.timer = setTimeout(function () { enr.timer = 0; if (em.open === r.username) window.emEnroll(); }, 10000); return; }
+        enr.sync = 0;
+        enrPaint();
+        showToast(errText(d.error), 'error');
+        return;
+      }
+      enr.sync = 0;
+      enr.v = d.enr;
+      r.enr = d.enr;
+      if (d.pin && !r.pin) { r.pin = d.pin; const pi = document.getElementById('edPin'); if (pi && !pi.value) pi.value = d.pin; }
+      enrPaint();
+      enrTick();
+    }).catch(function () { enr.busy = false; enr.sync = 0; enrPaint(); showToast('تعذّر الاتصال بالخادم', 'error'); });
+  };
   function emDetail(r) {
     const name = esc(r.name);
     let dev = '';
+    if (r.method === 'device') dev = '<div class="ab-p enr" id="epEnr">' + epEnrHtml(r) + '</div>';
     if (r.tracked && !r.disabled && r.method !== 'device') {
       dev = '<div class="ab-p"><div class="em-dev"><span class="ic pine" style="width:36px;height:36px;">' + ic('fingerprint', 18) + '</span>' +
         '<span class="t"><b style="font-size:13.5px;">' + (r.device ? esc(r.device.device || 'جهاز') : 'بدون جهاز') + '</b>' + (r.device && r.device.since ? '<span class="x-small">' + esc(arDate(r.device.since)) + '</span>' : '') + '</span>' +
@@ -1607,7 +1687,7 @@
       ['enName', 'enUser', 'enPass', 'enDept', 'enTitle', 'enPin'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
       const sb = document.getElementById('enSchedBox');
       if (sb) sb.innerHTML = '';
-      loadEmployees();
+      loadEmployees().then(function () { if (f.method === 'device' && em.rows.some(function (x) { return x.username === f.newUsername; })) window.emToggle(f.newUsername); });
     }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
   };
 
