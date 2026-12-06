@@ -4645,7 +4645,7 @@
         (isHR() || isManagement()) && { id: 'p-employees', label: 'الموظفين', fn: hrPage('buildEmployees') },
         (isHR() || isManagement()) && { id: 'p-recruit', label: 'التوظيف', fn: hrPage('buildRecruit') },
         (isHR() || isManagement()) && { id: 'p-attSettings', label: 'إعدادات الدوام', fn: hrPage('buildAttSettings') },
-        (!isHR() && !isManagement() && !isRep() && window._recMine > 0) && { id: 'p-myInterviews', label: 'مقابلاتي', fn: hrPage('buildMyInterviews') }
+        (!isHR() && !isManagement() && !isRep() && !isAccountant() && window._recMine > 0) && { id: 'p-myInterviews', label: 'مقابلاتي', fn: hrPage('buildMyInterviews') }
       ] },
       { id: 'files', label: 'الملفات', icon: 'folder', items: [
         (isHR() || isManagement()) && { id: 'p-files', label: 'ملفات الشركة', fn: filesPage }
@@ -5078,9 +5078,14 @@
   IC.camera = '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke-width="1.8"/>';
   IC.clock = '<circle cx="12" cy="12" r="9" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
   IC.folder = '<path d="M3.5 7.5a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2V7.5z" stroke-width="1.8" stroke-linejoin="round"></path>';
+  // المحاسب مثل الموظف: يشوف «حضوري» بس (البصمة + طلب إجازة)
+  function isAccountant() {
+    if (!currentAdmin) return false;
+    return String(currentAdmin.role || '').trim() === 'محاسب';
+  }
   function isEmployee() {
     if (!currentAdmin) return false;
-    return String(currentAdmin.role || '').trim() === 'موظف';
+    return String(currentAdmin.role || '').trim() === 'موظف' || isAccountant();
   }
   function canPunch() { return !!currentAdmin && !isOwner(); }
   let attState = null, attBusy = false, attBox = '';
@@ -5381,7 +5386,7 @@
   // مقابلاتي: تطلع بالقائمة بس لمن عنده مقابلات عمل (المقابل ممكن يكون أي موظف)
   function recCheckMine() {
     window._recMine = 0;
-    if (!currentAdmin || isRep() || isHR() || isManagement()) return;
+    if (!currentAdmin || isRep() || isHR() || isManagement() || isAccountant()) return;
     attGet('recMine&count=1').then(function (d) {
       if (d && d.result === 'success' && d.count > 0) { window._recMine = d.count; buildSidebarMenu(); }
     }).catch(function () {});
