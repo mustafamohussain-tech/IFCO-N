@@ -1073,6 +1073,27 @@
   .lv-today { display: grid; grid-template-columns: 1fr; gap: 0; }
   .lv-today-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid var(--row-line); }
   .lv-today-item b { font-size: 13.5px; }
+  .lv-list { display: flex; flex-direction: column; border-top: 1px solid var(--line-3); margin-top: 6px; }
+  .lv-list-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 4px; }
+  .lv-list-h h3 { margin: 0; font-size: 14px; font-weight: 800; }
+  .lv-it { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--row-line); }
+  .lv-list-h + .lv-it { border-top: 0; }
+  .lv-it .x-av { width: 34px; height: 34px; font-size: 14px; }
+  .lv-it-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .lv-it-n { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lv-it-n b { font-size: 14px; min-width: 0; }
+  .lv-it-m .x-small { font-variant-numeric: tabular-nums; }
+  .lv-it-s { display: flex; align-items: center; gap: 4px; }
+  .lv-it-s .icon-btn { width: 38px; height: 38px; }
+  .lv-it.on .x-av { background: var(--accent); color: #fff; }
+  .lv-ed { background: var(--field-bg); border: 1px solid var(--line-3); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .lv-ed-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lv-ed-form .full { grid-column: 1 / -1; }
+  @media (min-width: 1024px) { .lv-ed-form { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+  .lv-ed-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .lv-del { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .lv-del b { font-size: 13.5px; }
+  .lv-ev[data-k] { cursor: pointer; }
   @media (min-width: 1024px) { .lv-today { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .lv-today-item { border: 1px solid var(--line-3); border-radius: 14px; padding: 12px; flex-direction: column; align-items: flex-start; } }
 
   /* الإدارة: المندوبين */
@@ -5318,7 +5339,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '57';
+  const HR_JS_VER = '59';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -9615,11 +9636,13 @@
   const LEAVE_TYPES = LR_TYPES;
   let hubPay = {};
   let hubDone = {};
+  let lvHubEdK = '', lvHubDelK = '';
+  const LV_ED = {};
   function leaveColorFor(type) { const t = LEAVE_TYPE_TONE[type] || 'neutral'; return 'var(--' + t + ')'; }
   function buildLeavesHub() {
     const content = document.getElementById('adminContent');
     if (!(canPlan() || isManagement() || isOwner() || isHR())) { notAllowedPanel('هذه الصفحة غير متاحة لحسابك'); return; }
-    hubDecided = {}; hubPay = {}; hubDone = {};
+    hubDecided = {}; hubPay = {}; hubDone = {}; lvHubEdK = ''; lvHubDelK = '';
     leaveCalYear = new Date().getFullYear();
     leaveCalMonth = new Date().getMonth() + 1;
     const canAdd = canPlan() || isHR();
@@ -9830,6 +9853,7 @@
       .catch(function () { fail('تعذر الاتصال بالخادم'); });
   }
   function shiftLeaveMonth(delta) {
+    lvHubEdK = ''; lvHubDelK = '';
     leaveCalMonth += delta;
     if (leaveCalMonth < 1) { leaveCalMonth = 12; leaveCalYear--; }
     if (leaveCalMonth > 12) { leaveCalMonth = 1; leaveCalYear++; }
@@ -9851,7 +9875,7 @@
           if (ymd >= String(from).slice(0, 10) && ymd <= String(to || from).slice(0, 10)) (events[d] = events[d] || []).push(ev);
         }
       };
-      hubLeaves.forEach(function (lv) { addRange(lv.from, lv.to, { rep: lv.rep, type: lv.type, dur: lv.duration, pending: false }); });
+      hubLeaves.forEach(function (lv) { addRange(lv.from, lv.to, { rep: lv.rep, type: lv.type, dur: lv.duration, pending: false, k: lvCanEd(lv) ? lvKeyOf(lv) : '' }); });
       hubPending.forEach(function (r) {
         if (hubLeaves.some(function (l) { return l.reqId === r.rowNumber; })) return;
         const dd = hubDecided[r.rowNumber];
@@ -9869,14 +9893,13 @@
           evs.slice(0, 3).map(function (e) {
             const tone = LEAVE_TYPE_TONE[e.type] || 'neutral';
             const lbl = String(e.rep || '').split(' ')[0] + ' · ' + e.type;
-            return '<span class="lv-ev ' + tone + (e.pending ? ' pend' : '') + '" title="' + esc(e.rep + ' · ' + e.type + (/^ساعات/.test(e.dur || '') ? ' · ' + leaveDurText(e.dur) : '')) + '"><span class="desk-only">' + esc(lbl) + '</span></span>';
+            return '<span class="lv-ev ' + tone + (e.pending ? ' pend' : '') + '"' + (e.k ? ' data-k="' + e.k + '" onclick="lvHubOpen(\'' + e.k + '\')"' : '') + ' title="' + esc(e.rep + ' · ' + e.type + (/^ساعات/.test(e.dur || '') ? ' · ' + leaveDurText(e.dur) : '')) + '"><span class="desk-only">' + esc(lbl) + '</span></span>';
           }).join('') + (evs.length > 3 ? '<span class="x-small desk-only">+' + (evs.length - 3) + '</span>' : '') + '</div>';
       }
       const tail = (7 - ((lead + daysInMonth) % 7)) % 7;
       for (let i = 0; i < tail; i++) html += '<div class="lv-cell out"></div>';
       grid.innerHTML = html;
-      const lb = document.getElementById('leaveListBox');
-      if (lb) lb.innerHTML = Object.keys(events).length ? '' : '<span class="x-small">ما أكو إجازات مسجّلة بهذا الشهر</span>';
+      lvHubList(Object.keys(events).length);
     };
     if (useCache) { draw(); return; }
     grid.innerHTML = '<div class="x-loading" style="grid-column:1/-1;">جارٍ التحميل...</div>';
@@ -9885,6 +9908,119 @@
       .then(function (data) { hubLeaves = (data.result === 'success') ? (data.leaves || []) : []; draw(); })
       .catch(function () { hubLeaves = []; draw(); });
   }
+  // ── تعديل/حذف إجازة مسجّلة — نفس الفورم بصفحة الإجازات وصفحة الموظف (LV_ED.hub / LV_ED.emp)
+  if (!IC.pen) IC.pen = '<path d="M4 20h4L19 9l-4-4L4 16v4z" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke-width="1.8"/>';
+  function lvKeyOf(l) { return (l.src === 'L' ? 'L' : 'R') + (parseInt(l.id, 10) || 0); }
+  function lvCanEd(l) { return !!(l && l.edit && l.id && (canPlan() || isHR())); }
+  function lvHM(d) {
+    const m = String(d || '').match(/^ساعات\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/);
+    return m ? [m[1].padStart(5, '0'), m[2].padStart(5, '0')] : null;
+  }
+  function lvWhenTxt(l) {
+    if (lvHM(l.duration)) return arDate(l.from) + ' · ' + leaveDurText(l.duration);
+    const to = l.to || l.from;
+    if (to === l.from) return arDate(l.from);
+    const n = Math.round((dateFromYmd(to) - dateFromYmd(l.from)) / 86400000) + 1;
+    return arDate(l.from) + ' ← ' + arDate(to) + ' · ' + (n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم');
+  }
+  function lvEdFormHtml(k, l, ctx) {
+    const p = 'lvE' + k, hm = lvHM(l.duration), hours = !!hm;
+    const known = LR_TYPES.indexOf(l.type) >= 0, tv = known ? l.type : 'أخرى';
+    const fld = function (id, label, inner, hide, full) {
+      return '<div class="x-field' + (full ? ' full' : '') + '" id="' + p + id + 'W"' + (hide ? ' style="display:none;"' : '') + '><label for="' + p + id + '">' + label + '</label>' + inner + '</div>';
+    };
+    const paint = ' onchange="lvEdPaint(\'' + k + '\')"';
+    return '<div class="lv-ed-form">' +
+      fld('T', 'النوع', '<select id="' + p + 'T" class="x-select sm"' + paint + '>' + LR_TYPES.map(function (t) { return '<option value="' + esc(t) + '"' + (t === tv ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>') +
+      fld('O', 'نوع آخر', '<input type="text" id="' + p + 'O" class="x-input sm" maxlength="40" value="' + esc(known ? '' : l.type) + '">', tv !== 'أخرى') +
+      fld('D', 'المدة', '<select id="' + p + 'D" class="x-select sm"' + paint + '><option value="يوم كامل">يوم كامل</option><option value="ساعات"' + (hours ? ' selected' : '') + '>ساعات</option></select>') +
+      fld('F', hours ? 'التاريخ' : 'من', '<input type="date" id="' + p + 'F" class="x-input sm" value="' + esc(l.from) + '">') +
+      fld('To', 'إلى', '<input type="date" id="' + p + 'To" class="x-input sm" value="' + esc(l.to || l.from) + '">', hours) +
+      fld('HF', 'من الساعة', '<input type="time" id="' + p + 'HF" class="x-input sm" value="' + (hm ? hm[0] : '') + '">', !hours) +
+      fld('HT', 'إلى الساعة', '<input type="time" id="' + p + 'HT" class="x-input sm" value="' + (hm ? hm[1] : '') + '">', !hours) +
+      (l.src === 'R' ? fld('R', 'السبب', '<input type="text" id="' + p + 'R" class="x-input sm" maxlength="200" value="' + esc(l.reason || '') + '">', false, true) : '') +
+      '</div><div class="lv-ed-acts"><button type="button" class="x-btn sm" onclick="lvEdSave(\'' + k + '\', this, \'' + ctx + '\')">' + ic('check', 16) + 'حفظ التعديل</button>' +
+      '<button type="button" class="x-btn ghost sm" onclick="LV_ED[\'' + ctx + '\'].cancel()">إلغاء</button></div>';
+  }
+  function lvDelHtml(k, l, ctx) {
+    return '<div class="lv-del"><b>حذف إجازة ' + esc(l.rep || l.name || '') + ' · ' + esc(lvWhenTxt(l)) + '؟</b><div class="lv-ed-acts">' +
+      '<button type="button" class="x-btn danger sm" onclick="lvEdRemove(\'' + k + '\', this, \'' + ctx + '\')">' + ic('trash', 15) + 'حذف</button>' +
+      '<button type="button" class="x-btn ghost sm" onclick="LV_ED[\'' + ctx + '\'].cancel()">إلغاء</button></div></div>';
+  }
+  function lvEdPaint(k) {
+    const g = function (s) { return document.getElementById('lvE' + k + s); };
+    if (!g('D')) return;
+    const hours = g('D').value === 'ساعات';
+    g('OW').style.display = g('T').value === 'أخرى' ? '' : 'none';
+    g('ToW').style.display = hours ? 'none' : '';
+    g('HFW').style.display = hours ? '' : 'none';
+    g('HTW').style.display = hours ? '' : 'none';
+    g('FW').querySelector('label').textContent = hours ? 'التاريخ' : 'من';
+  }
+  function lvEdErr(d) {
+    if (d.error === 'no_balance') return 'الرصيد ما يكفي · المتبقي ' + lvDaysTxt(d.balance) + (d.days ? ' · المطلوب ' + lvDaysTxt(d.days) : '');
+    return d.error === 'unauthorized' ? 'ما عندك صلاحية' : d.error === 'not_found' ? 'الإجازة مو موجودة' : d.error === 'rejected' ? 'الطلب مرفوض' : d.error === 'bad_dates' ? 'التواريخ غلط' : 'حدث خطأ، حاول مرة ثانية';
+  }
+  function lvEdSave(k, btn, ctx) {
+    const g = function (s) { const e = document.getElementById('lvE' + k + s); return e ? String(e.value || '').trim() : ''; };
+    let type = g('T');
+    if (type === 'أخرى') type = g('O');
+    const hours = g('D') === 'ساعات';
+    const from = g('F'), to = hours ? from : (g('To') || from), hf = g('HF'), ht = g('HT');
+    if (!type || !from) { showToast('اختر النوع والتاريخ', 'error'); return; }
+    if (to < from) { showToast('تاريخ "إلى" لازم يكون بعد "من"', 'error'); return; }
+    if (hours && !(hf && ht && ht > hf)) { showToast('حدد الساعات', 'error'); return; }
+    const f = { action: 'editLeave', src: k.charAt(0), id: k.slice(1), type: type, duration: hours ? 'ساعات' : 'يوم كامل', from: from, to: to };
+    if (hours) { f.hFrom = hf; f.hTo = ht; }
+    if (document.getElementById('lvE' + k + 'R')) f.reason = g('R');
+    btn.disabled = true;
+    attPost(f).then(function (d) {
+      btn.disabled = false;
+      if (d.result !== 'success') { showToast(lvEdErr(d), 'error'); return; }
+      showToast('انحفظ التعديل', 'success');
+      if (LV_ED[ctx]) LV_ED[ctx].done();
+    }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
+  }
+  function lvEdRemove(k, btn, ctx) {
+    btn.disabled = true;
+    attPost({ action: 'removeLeave', src: k.charAt(0), id: k.slice(1) }).then(function (d) {
+      btn.disabled = false;
+      if (d.result !== 'success') { showToast(lvEdErr(d), 'error'); return; }
+      showToast('انحذفت الإجازة', 'success');
+      if (LV_ED[ctx]) LV_ED[ctx].done();
+    }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
+  }
+  // قائمة إجازات الشهر تحت التقويم
+  function lvHubList(hasEvents) {
+    const lb = document.getElementById('leaveListBox');
+    if (!lb) return;
+    const L = hubLeaves.slice().sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : String(a.rep).localeCompare(String(b.rep), 'ar'); });
+    if (!L.length) { lb.innerHTML = hasEvents ? '' : '<span class="x-small">ما أكو إجازات مسجّلة بهذا الشهر</span>'; return; }
+    lb.innerHTML = '<div class="lv-list"><div class="lv-list-h"><h3>إجازات الشهر</h3><span class="x-pill">' + L.length + '</span></div>' + L.map(function (l) {
+      const k = lvKeyOf(l), can = lvCanEd(l), open = can && lvHubEdK === k, del = can && lvHubDelK === k;
+      const tone = LEAVE_TYPE_TONE[l.type] || 'neutral';
+      return '<div class="lv-it' + (open || del ? ' on' : '') + '" id="lvIt' + k + '"><span class="x-av">' + esc(initialOf(l.rep)) + '</span>' +
+        '<div class="lv-it-m"><div class="lv-it-n"><b class="ell">' + esc(l.rep) + '</b><span class="x-pill ' + tone + '">' + esc(l.type || 'إجازة') + '</span></div>' +
+        '<span class="x-small">' + esc(lvWhenTxt(l)) + '</span>' + (l.reason ? '<span class="x-small ell">' + esc(l.reason) + '</span>' : '') + '</div>' +
+        (can ? '<div class="lv-it-s"><button type="button" class="icon-btn" aria-label="تعديل إجازة ' + esc(l.rep) + '" aria-expanded="' + open + '" onclick="lvHubEd(\'' + k + '\')">' + ic('pen', 16) + '</button>' +
+          '<button type="button" class="icon-btn" style="color:var(--bad-fg);" aria-label="حذف إجازة ' + esc(l.rep) + '" aria-expanded="' + del + '" onclick="lvHubDel(\'' + k + '\')">' + ic('trash', 16) + '</button></div>' : '<span></span>') + '</div>' +
+        (open ? '<div class="lv-ed">' + lvEdFormHtml(k, l, 'hub') + '</div>' : '') +
+        (del ? '<div class="lv-ed">' + lvDelHtml(k, l, 'hub') + '</div>' : '');
+    }).join('') + '</div>';
+  }
+  function lvHubEd(k) { lvHubEdK = k && lvHubEdK !== k ? k : ''; lvHubDelK = ''; lvHubList(true); if (lvHubEdK) lvHubFocus(k); }
+  function lvHubDel(k) { lvHubDelK = k && lvHubDelK !== k ? k : ''; lvHubEdK = ''; lvHubList(true); }
+  function lvHubOpen(k) { lvHubEdK = k; lvHubDelK = ''; lvHubList(true); lvHubFocus(k); }
+  function lvHubFocus(k) {
+    const el = document.getElementById('lvIt' + k);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const f = document.getElementById('lvE' + k + 'T');
+    if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+  }
+  LV_ED.hub = {
+    done: function () { lvHubEdK = ''; lvHubDelK = ''; renderLeaveCalendar(); try { lvFormBal(); } catch (e) {} },
+    cancel: function () { lvHubEdK = ''; lvHubDelK = ''; lvHubList(true); }
+  };
   function loadRepAreasToday() {
     const status = document.getElementById('repAreasStatus');
     const list = document.getElementById('repAreasList');
