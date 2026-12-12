@@ -1313,8 +1313,15 @@
       epLoadLv(r);
     }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
   };
+  window.epLvEd = function (k) { if (!em.p) return; em.p.lvEd = k && em.p.lvEd !== k ? k : ''; em.p.lvDel = ''; const r = epRow(); if (r) epBody(r); };
+  window.epLvDel = function (k) { if (!em.p) return; em.p.lvDel = k && em.p.lvDel !== k ? k : ''; em.p.lvEd = ''; const r = epRow(); if (r) epBody(r); };
+  LV_ED.emp = {
+    done: function () { const p = em.p, r = epRow(); if (!p || !r) return; p.lvEd = ''; p.lvDel = ''; p.lv = undefined; p.bal = undefined; epBody(r); epLoadLv(r); },
+    cancel: function () { window.epLvEd(''); }
+  };
   function epLv() {
     const L = em.p.lv;
+    em.p.lvName = (epRow() || {}).name || '';
     let h = epBal() + '<section class="x-card flush"><div class="x-card-head" style="padding:14px 20px 6px;"><h2>الإجازات</h2>';
     if (L && L.length) {
       const c = { good: 0, warn: 0, bad: 0 };
@@ -1329,9 +1336,16 @@
       h += '<div class="x-list">' + L.map(function (x) {
         const st = lvTone(x.status);
         const when = !x.to || x.to === x.from ? rcYmdText(x.from) : rcYmdText(x.from) + ' ← ' + rcYmdText(x.to);
+        const k = 'R' + (parseInt(x.rowNumber, 10) || 0), can = canDecideLeaves() && x.rowNumber, rej = st[0] === 'bad';
+        const open = can && !rej && em.p.lvEd === k, del = can && em.p.lvDel === k;
+        const lv = { src: 'R', id: x.rowNumber, name: em.p.lvName || '', type: x.type || 'إجازة', duration: x.duration, from: x.from, to: x.to || x.from, reason: x.reason };
         return '<div class="x-li"><span class="ic ' + (st[0] === 'outline' ? 'neutral' : st[0] === 'warn' ? 'warn' : st[0] === 'bad' ? 'bad' : 'info') + '">' + ic('calendar', 18) + '</span>' +
           '<div class="x-titles"><span class="t">' + esc(x.type || 'إجازة') + (x.duration ? ' · ' + esc(x.duration) : '') + '</span><span class="s">' + esc(when) + (x.reason ? ' · ' + esc(x.reason) : '') + '</span></div>' +
-          '<span class="x-pill ' + st[0] + '">' + esc(st[1]) + '</span></div>';
+          '<span class="x-pill ' + st[0] + '">' + esc(st[1]) + '</span>' +
+          (can ? '<div class="lv-it-s">' + (rej ? '' : '<button type="button" class="icon-btn" aria-label="تعديل الإجازة" aria-expanded="' + open + '" onclick="epLvEd(\'' + k + '\')">' + ic('pen', 16) + '</button>') +
+            '<button type="button" class="icon-btn" style="color:var(--bad-fg);" aria-label="حذف الإجازة" aria-expanded="' + del + '" onclick="epLvDel(\'' + k + '\')">' + ic('trash', 16) + '</button></div>' : '') + '</div>' +
+          (open ? '<div class="er-pnl new">' + lvEdFormHtml(k, lv, 'emp') + '</div>' : '') +
+          (del ? '<div class="er-pnl new">' + lvDelHtml(k, lv, 'emp') + '</div>' : '');
       }).join('') + '</div>';
     }
     return h + '</section>';
