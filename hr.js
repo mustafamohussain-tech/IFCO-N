@@ -1561,15 +1561,19 @@
     const v = mine && enr.v ? enr.v : r.enr;
     const st = mine && enr.sync ? 'sync' : v ? (v.status === 'failed' && v.ret === 'timeout' ? 'timeout' : v.status) : '';
     const live = st === 'sync' || enrLive(v);
-    const dev = (v && devs.find(function (d) { return d.sn === v.sn; })) || devs[0] || null;
-    const on = devs.some(function (d) { return d.online; });
+    // أكثر من جهاز: الجهاز المختار، وإلا أول جهاز الموظف مو مسجّل عليه
+    const onList = r.devOn || [], multi = devs.length > 1;
+    const bySn = function (sn) { return sn ? devs.find(function (d) { return d.sn === sn; }) : null; };
+    const dev = (live && v && bySn(v.sn)) || (mine && bySn(enr.sn)) || (multi && devs.find(function (d) { return onList.indexOf(d.sn) < 0; })) || (v && bySn(v.sn)) || devs[0] || null;
+    const on = !!(dev && dev.online);
     const sub = (r.pin ? 'رقم <bdi dir="ltr">' + esc(r.pin) + '</bdi>' : 'بدون رقم') + ' · ' + (dev ? esc(dev.name) : 'ما أكو جهاز');
-    let side = r.onDev === true ? '<span class="x-pill good">على الجهاز</span>' : r.onDev === false ? '<span class="x-pill outline">مو على الجهاز</span>' : '';
+    let side = multi ? devs.map(function (d) { const y = onList.indexOf(d.sn) >= 0; return '<span class="x-pill ' + (y ? 'good' : 'outline') + '">' + (y ? ic('check', 12) : '') + esc(d.name) + '</span>'; }).join('')
+      : r.onDev === true ? '<span class="x-pill good">على الجهاز</span>' : r.onDev === false ? '<span class="x-pill outline">مو على الجهاز</span>' : '';
     if (ENR_ST[st]) side += '<span class="x-pill ' + ENR_ST[st][0] + (live ? ' live' : '') + '" role="status">' + ENR_ST[st][1] + (st === 'failed' && v.ret && v.ret !== 'cancel' ? ' <bdi dir="ltr">(' + esc(v.ret) + ')</bdi>' : '') + '</span>';
     if (devs.length && !on) side += '<span class="x-pill warn">الجهاز مقطوع</span>';
-    const sel = devs.length > 1 && !live ? '<select id="enrDev" class="x-select sm" aria-label="الجهاز">' + devs.map(function (d) { return '<option value="' + esc(d.sn) + '"' + (dev && d.sn === dev.sn ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select>' : '';
+    const sel = devs.length > 1 && !live ? '<select id="enrDev" class="x-select sm" aria-label="الجهاز" onchange="enrPick(this.value)">' + devs.map(function (d) { return '<option value="' + esc(d.sn) + '"' + (dev && d.sn === dev.sn ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select>' : '';
     const again = st === 'failed' || st === 'timeout';
-    const btn = devs.length ? '<button type="button" class="x-btn sm' + (r.onDev && !again ? ' ghost' : '') + '" id="enrBtn" onclick="emEnroll()"' + (live || enr.busy || !on ? ' disabled' : '') + '>' + ic('fingerprint', 15) + (again ? 'إعادة التسجيل' : 'تسجيل بصمة') + '</button>' : '';
+    const btn = devs.length ? '<button type="button" class="x-btn sm' + ((multi ? dev && onList.indexOf(dev.sn) >= 0 : r.onDev) && !again ? ' ghost' : '') + '" id="enrBtn" onclick="emEnroll()"' + (live || enr.busy || !on ? ' disabled' : '') + '>' + ic('fingerprint', 15) + (again ? 'إعادة التسجيل' : 'تسجيل بصمة') + '</button>' : '';
     return '<div class="em-dev"><span class="ic pine" style="width:36px;height:36px;">' + ic('fingerprint', 18) + '</span>' +
       '<span class="t"><b style="font-size:13.5px;">جهاز البصمة</b><span class="x-small">' + sub + '</span></span>' + side + sel + btn + '</div>';
   }
@@ -1592,7 +1596,7 @@
         if (d.result === 'success' && d.enr) {
           enr.v = d.enr;
           const r = epRow();
-          if (r && d.enr.status === 'done') { r.enr = d.enr; if (d.onDev != null) r.onDev = d.onDev; if (d.enr.pin) r.pin = d.enr.pin; showToast('انسجلت البصمة', 'success'); }
+          if (r && d.enr.status === 'done') { r.enr = d.enr; if (d.onDev != null) r.onDev = d.onDev; if (d.onDev && d.enr.sn) { r.devOn = r.devOn || []; if (r.devOn.indexOf(d.enr.sn) < 0) r.devOn.push(d.enr.sn); } if (d.enr.pin) r.pin = d.enr.pin; showToast('انسجلت البصمة', 'success'); }
           enrPaint();
           if (!enrLive(d.enr)) return;
         }
@@ -1600,6 +1604,13 @@
       }).catch(function () { if (em.open === u && Date.now() - enr.t0 < 6 * 60000) enrTick(); });
     }, 3000);
   }
+  window.enrPick = function (sn) {
+    const r = epRow();
+    if (!r || enr.busy) return;
+    if (enr.u !== r.username) { enrStop(); enr = { u: r.username, v: r.enr, busy: false, sync: 0, timer: 0, t0: Date.now() }; }
+    enr.sn = sn;
+    enrPaint();
+  };
   window.emEnroll = function () {
     const r = epRow();
     if (!r || enr.busy) return;
