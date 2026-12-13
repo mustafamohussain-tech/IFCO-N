@@ -5196,6 +5196,7 @@
     else pill = '<span class="x-pill outline">ما مسجّل</span>';
     const byDevice = d.method === 'device';
     if (byDevice) btn = '';
+    else if (d.method === 'both' && d.hasDevice && d.in && d.out && d.out.device) btn = '<button type="button" class="x-btn lg block pine" id="attBtn" onclick="attPunch(\'out\')">' + ic('fingerprint', 20) + 'تسجيل انصراف</button>';
     else if (!d.hasDevice) btn = '<button type="button" class="x-btn lg block" id="attBtn" onclick="attRegisterDevice()">' + ic('fingerprint', 20) + 'تسجيل الجهاز</button>';
     else if (!d.in) btn = '<button type="button" class="x-btn lg block" id="attBtn" onclick="attPunch(\'in\')">' + ic('fingerprint', 20) + 'تسجيل حضور</button>';
     else if (!d.out) btn = '<button type="button" class="x-btn lg block pine" id="attBtn" onclick="attPunch(\'out\')">' + ic('fingerprint', 20) + 'تسجيل انصراف</button>';
@@ -5339,7 +5340,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '60';
+  const HR_JS_VER = '61';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
