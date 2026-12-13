@@ -302,6 +302,9 @@
     const chips = [];
     if (p.manual) chips.push('<span class="x-pill neutral">يدوي</span>');
     if (p.device) chips.push('<span class="x-pill good">' + ic('fingerprint', 12) + esc(p.device) + '</span>');
+    else if (!p.manual && p.phone) chips.push('<span class="x-pill">' + ic('phone', 12) + esc(p.phone) + '</span>');
+    if (!p.device && !p.manual && p.ip) chips.push('<span class="x-pill outline">IP <bdi dir="ltr">' + esc(p.ip) + '</bdi></span>');
+    if (!p.device && !p.manual && p.lat && p.lng && p.acc != null) chips.push('<span class="x-pill outline">' + ic('locate', 12) + '± ' + esc(fmtDistance(p.acc)) + '</span>');
     if (p.site) chips.push('<span class="x-pill">' + ic('pin', 12) + esc(p.site) + (p.dist != null ? ' · ' + esc(fmtDistance(p.dist)) : '') + '</span>');
     if (p.net === 'نعم') chips.push('<span class="x-pill good">' + ic('wifi', 12) + 'شبكة الشركة</span>');
     else if (p.net === 'لا') chips.push('<span class="x-pill warn">' + ic('wifi', 12) + 'شبكة ثانية</span>');
@@ -752,23 +755,23 @@
     }).join('');
   }
   function methodSeg(val, pinId) {
-    return [['app', 'التطبيق'], ['device', 'جهاز البصمة']].map(function (k) {
+    return [['app', 'التطبيق'], ['device', 'جهاز البصمة'], ['both', 'الاثنين']].map(function (k) {
       const on = (val || 'app') === k[0];
       return '<button type="button" role="tab" data-k="' + k[0] + '" data-pin="' + pinId + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + ' onclick="emMethod(this)">' + k[1] + '</button>';
     }).join('');
   }
   function methodFields(pre, method, pin) {
     return '<div class="x-field"><span class="x-label" id="' + pre + 'MethodL">طريقة البصمة</span><div class="x-seg full" id="' + pre + 'Method" role="tablist" aria-labelledby="' + pre + 'MethodL">' + methodSeg(method, pre + 'PinW') + '</div></div>' +
-      '<div class="x-field" id="' + pre + 'PinW"' + (method === 'device' ? '' : ' style="display:none;"') + '><label for="' + pre + 'Pin">رقم البصمة</label><input type="text" id="' + pre + 'Pin" class="x-input' + (pre === 'ed' ? ' sm' : '') + '" dir="ltr" style="text-align:right;" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="تلقائي" value="' + esc(pin || '') + '"></div>';
+      '<div class="x-field" id="' + pre + 'PinW"' + (method === 'device' || method === 'both' ? '' : ' style="display:none;"') + '><label for="' + pre + 'Pin">رقم البصمة</label><input type="text" id="' + pre + 'Pin" class="x-input' + (pre === 'ed' ? ' sm' : '') + '" dir="ltr" style="text-align:right;" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="تلقائي" value="' + esc(pin || '') + '"></div>';
   }
   window.emMethod = function (b) {
     window.emKind(b);
     const w = document.getElementById(b.getAttribute('data-pin'));
-    if (w) { w.style.display = b.getAttribute('data-k') === 'device' ? '' : 'none'; if (w.style.display === '') { const i = w.querySelector('input'); if (i && !i.value) i.focus(); } }
+    if (w) { w.style.display = b.getAttribute('data-k') !== 'app' ? '' : 'none'; if (w.style.display === '') { const i = w.querySelector('input'); if (i && !i.value) i.focus(); } }
   };
   function methodOf(pre) {
-    const m = segVal(pre + 'Method') || 'app', pin = m === 'device' ? val(pre + 'Pin') : '';
-    if (m === 'device' && pin && !/^[A-Za-z0-9]{1,24}$/.test(pin)) { showToast('رقم البصمة أرقام أو حروف إنجليزية بس', 'error'); const i = document.getElementById(pre + 'Pin'); if (i) i.focus(); return null; }
+    const m = segVal(pre + 'Method') || 'app', pin = m !== 'app' ? val(pre + 'Pin') : '';
+    if (m !== 'app' && pin && !/^[A-Za-z0-9]{1,24}$/.test(pin)) { showToast('رقم البصمة أرقام أو حروف إنجليزية بس', 'error'); const i = document.getElementById(pre + 'Pin'); if (i) i.focus(); return null; }
     return { method: m, pin: pin };
   }
   window.emKind = function (b) {
@@ -1038,7 +1041,7 @@
   function emStPill(r) {
     if (r.left) return emLeftPill(r);
     return r.disabled ? '<span class="x-pill bad">معطّل</span>' : !r.tracked ? '<span class="x-pill neutral">بدون بصمة</span>' :
-      r.method === 'device' ? '<span class="x-pill good">' + ic('fingerprint', 12) + 'جهاز البصمة' + (r.pin ? ' · <bdi dir="ltr">' + esc(r.pin) + '</bdi>' : '') + '</span>' :
+      r.method === 'device' || r.method === 'both' ? '<span class="x-pill good">' + ic('fingerprint', 12) + (r.method === 'both' ? 'الجهاز والتطبيق' : 'جهاز البصمة') + (r.pin ? ' · <bdi dir="ltr">' + esc(r.pin) + '</bdi>' : '') + '</span>' :
       r.device ? '<span class="x-pill good">' + ic('fingerprint', 12) + 'جهاز مسجّل</span>' : '<span class="x-pill outline">بدون جهاز</span>';
   }
   function emRow(r) {
@@ -1641,9 +1644,9 @@
   function emDetail(r) {
     const name = esc(r.name);
     let dev = '';
-    if (r.method === 'device') dev = '<div class="ab-p enr" id="epEnr">' + epEnrHtml(r) + '</div>';
+    if (r.method === 'device' || r.method === 'both') dev = '<div class="ab-p enr" id="epEnr">' + epEnrHtml(r) + '</div>';
     if (r.tracked && !r.disabled && r.method !== 'device') {
-      dev = '<div class="ab-p"><div class="em-dev"><span class="ic pine" style="width:36px;height:36px;">' + ic('fingerprint', 18) + '</span>' +
+      dev += '<div class="ab-p"><div class="em-dev"><span class="ic pine" style="width:36px;height:36px;">' + ic('fingerprint', 18) + '</span>' +
         '<span class="t"><b style="font-size:13.5px;">' + (r.device ? esc(r.device.device || 'جهاز') : 'بدون جهاز') + '</b>' + (r.device && r.device.since ? '<span class="x-small">' + esc(arDate(r.device.since)) + '</span>' : '') + '</span>' +
         (r.device ? '<button type="button" class="x-btn ghost sm" onclick="emAsk(\'dev\')">' + ic('refresh', 15) + 'تصفير الجهاز</button>' : '') + '</div>' +
         (em.confirm === 'dev' ? '<div class="x-alert bad" role="alertdialog" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="x-grow" style="font-weight:600;">تصفير جهاز ' + name + '؟</span>' +
@@ -1712,7 +1715,7 @@
       ['enName', 'enUser', 'enPass', 'enDept', 'enTitle', 'enPin'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
       const sb = document.getElementById('enSchedBox');
       if (sb) sb.innerHTML = '';
-      loadEmployees().then(function () { if (f.method === 'device' && em.rows.some(function (x) { return x.username === f.newUsername; })) window.emToggle(f.newUsername); });
+      loadEmployees().then(function () { if (f.method !== 'app' && em.rows.some(function (x) { return x.username === f.newUsername; })) window.emToggle(f.newUsername); });
     }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
   };
 
