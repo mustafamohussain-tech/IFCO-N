@@ -984,6 +984,16 @@
       if (!em.open) { const q = document.getElementById('emQ'); if (q) q.value = em.q; }
     }
     if (em.open) epRender(); else renderEmployees();
+    emCrumbs();
+  }
+  function emCrumbs() {
+    if (typeof window.setCrumbs !== 'function') return;
+    if (!em.open) { window.setCrumbs([]); window.pageMemo({ emp: '', tab: '' }); return; }
+    const r = epRow(), t = EP_TABS.find(function (x) { return x[0] === em.tab; });
+    const sub = [{ t: r ? r.name : em.open, go: "epTab('info')" }];
+    if (t && em.tab !== 'info') sub.push({ t: t[1] });
+    window.setCrumbs(sub);
+    window.pageMemo({ emp: em.open, tab: em.tab || 'info' });
   }
   function loadEmployees() {
     return hrGet('empList').then(function (d) {
@@ -1000,6 +1010,9 @@
       const dl = document.getElementById('emDepts');
       if (dl) dl.innerHTML = Object.keys(depts).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
       emView();
+      // بعد التحديث: يرجع لنفس ملف الموظف ونفس التبويب
+      const back = !em.open && typeof window.pageRestore === 'function' ? window.pageRestore('emp') : '', tab = back ? window.pageRestore('tab') : '';
+      if (back && em.rows.some(function (r) { return r.username === back; })) { window.emToggle(back); if (tab && tab !== 'info' && EP_TABS.some(function (x) { return x[0] === tab; })) window.epTab(tab); }
     }).catch(function () { if (document.getElementById('emPage')) { em.err = 'تعذّر الاتصال بالخادم'; emView(); } });
   }
   function emGone(r) { return !!r.left && r.left < (em.today || getTodayDateStr()); }
@@ -1187,6 +1200,7 @@
     if (!r) return;
     epTabsHtml(r);
     epBody(r);
+    emCrumbs();
     if (t === 'lv' && em.p.lv === undefined) epLoadLv(r);
     if (t === 'left' && em.p.files === undefined) epLoadFiles();
   };
