@@ -286,6 +286,17 @@
   .topbar h1 { font-family: var(--font-heading); font-size: 21px; font-weight: 700; line-height: 1.2; }
   .topbar .tb-sub { font-size: 12.5px; color: var(--muted); }
   .topbar .tb-sub:empty { display: none; }
+  .crumbs { display: flex; align-items: center; gap: 1px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-width: 0; margin-bottom: 3px; font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--muted); }
+  .crumbs::-webkit-scrollbar { display: none; }
+  .crumbs:empty { display: none; }
+  .crumbs > :first-child { margin-inline-start: -6px; }
+  .crumbs button { border: 0; background: none; font: inherit; color: var(--muted); padding: 2px 6px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .crumbs button:hover { background: var(--soft-2); color: var(--ink); }
+  .crumbs button:focus-visible { outline: 2px solid var(--pine-2); outline-offset: 1px; }
+  .crumbs .txt { padding: 2px 6px; white-space: nowrap; }
+  .crumbs .cur { padding: 2px 6px; white-space: nowrap; color: var(--ink-2); font-weight: 700; }
+  .crumbs .sep { display: inline-flex; flex-shrink: 0; color: var(--faint); }
+  body.rep-mode .crumbs { display: none; }
   .topbar .tb-actions { display: none; align-items: center; gap: 10px; }
   .topbar .tb-actions:empty { display: none !important; }
   .icon-btn {
@@ -315,6 +326,7 @@
     .topbar { gap: 16px; }
     .topbar h1 { font-size: 28px; }
     .topbar .tb-sub { font-size: 13.5px; }
+    .crumbs { font-size: 13px; margin-bottom: 4px; }
     .topbar .tb-actions { display: flex; }
     .subnav { gap: 2px; margin: 0; padding: 0; border-bottom: 1px solid var(--line-2); }
     .subnav button { height: 42px; padding: 0 14px; border: none; border-radius: 0; background: transparent; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; font-size: 13.5px; }
@@ -1670,6 +1682,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="tb-titles">
+            <nav class="crumbs" id="crumbsEl" aria-label="المسار"></nav>
             <h1 id="pageTitleEl">لوحة الإدارة</h1>
             <span class="tb-sub" id="pageSubEl"></span>
           </div>
@@ -2303,7 +2316,10 @@
     refreshRepNames();
     setTimeout(pushInit, 1500);
     if (isRep()) {
-      showRepHome();
+      const sp = takeBootPage(), at = sp ? sp.id : '';
+      if (at === 'rep:route') goToRouteView();
+      else if (/^rep:(leave|account|due|files)$/.test(at)) openRepPanel(at.slice(4));
+      else showRepHome();
     } else {
       openAdminPanel();
     }
@@ -3548,6 +3564,7 @@
     try {
       localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(PAGE_KEY);
     } catch (e) { /* ignore */ }
     showView('login');
   }
@@ -4706,6 +4723,8 @@
     if (!hit) return false;
     window._activeSideId = hit.item.id;
     window._activeGroupId = hit.group.id;
+    __crumbSub = [];
+    savePage(hit.item.id);
     setPage(hit.item.label, '', '');
     if (hit.item.view) {
       hit.item.fn();
@@ -4717,10 +4736,69 @@
     Object.keys(sideExpanded).forEach(function (k) { sideExpanded[k] = false; });
     sideExpanded[hit.group.id] = true;
     renderSubnav();
+    renderCrumbs();
     closeSidebar();
     try { window.scrollTo(0, 0); } catch (e) {}
     return true;
   }
+  // ── شريط المسار + الرجوع لنفس الصفحة بعد التحديث (sessionStorage: يبقى لنفس التبويب بس) ──
+  // الصفحات اللي بيها مستوى أعمق (مثل ملف موظف) تضيف مستوياتها بـ setCrumbs، وتحفظ حالتها بـ pageMemo وتسترجعها بـ pageRestore.
+  const PAGE_KEY = 'ifco:page';
+  let __crumbSub = [], __bootPage = null, __bootTried = false;
+  function homeNavId() { return isPromoter() ? 'p-promoterRoute' : isWarehouseKeeper() ? 'p-warehouseStatus' : isHR() ? 'p-leaves' : isEmployee() ? 'p-att' : 'p-dash'; }
+  function savePage(id) {
+    // قبل ما نسترجع آخر صفحة (أول دخول بعد التحديث) ما نكتب فوقها
+    if (!currentAdmin || !__bootTried) return;
+    try { sessionStorage.setItem(PAGE_KEY, JSON.stringify({ u: currentAdmin.username, id: id, s: {} })); } catch (e) {}
+  }
+  function readSavedPage() {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(PAGE_KEY) || 'null');
+      return p && currentAdmin && p.u === currentAdmin.username && p.id ? p : null;
+    } catch (e) { return null; }
+  }
+  function takeBootPage() {
+    if (__bootTried) return null;
+    __bootTried = true;
+    return readSavedPage();
+  }
+  window.pageMemo = function (patch) {
+    const p = readSavedPage();
+    if (!p) return;
+    p.s = Object.assign(p.s || {}, patch);
+    try { sessionStorage.setItem(PAGE_KEY, JSON.stringify(p)); } catch (e) {}
+  };
+  window.pageRestore = function (key) {
+    if (!__bootPage || __bootPage.id !== window._activeSideId || !__bootPage.s) return '';
+    const v = __bootPage.s[key];
+    delete __bootPage.s[key];
+    return v == null ? '' : v;
+  };
+  window.setCrumbs = function (sub) {
+    __crumbSub = (Array.isArray(sub) ? sub : []).filter(function (x) { return x && x.t; });
+    renderCrumbs();
+  };
+  function renderCrumbs() {
+    const el = document.getElementById('crumbsEl');
+    if (!el) return;
+    const id = window._activeSideId, hit = id ? findNavItem(id) : null;
+    if (!currentAdmin || isRep() || !hit || (id === homeNavId() && !__crumbSub.length)) { el.innerHTML = ''; return; }
+    const btn = function (label, js) { return '<button type="button" onclick="' + esc(js) + '">' + esc(label) + '</button>'; };
+    const cur = function (label) { return '<span class="cur" aria-current="page">' + esc(label) + '</span>'; };
+    const parts = [btn('الرئيسية', 'goToMyHome()')];
+    if (hit.group.items.length > 1 && hit.group.label !== hit.item.label) {
+      const first = hit.group.items[0].id;
+      parts.push(first === id ? '<span class="txt">' + esc(hit.group.label) + '</span>' : btn(hit.group.label, "navTo('" + first + "')"));
+    }
+    parts.push(__crumbSub.length ? btn(hit.item.label, "navTo('" + id + "')") : cur(hit.item.label));
+    __crumbSub.forEach(function (x, i) {
+      parts.push(i === __crumbSub.length - 1 ? cur(x.t) : x.go ? btn(x.t, x.go) : '<span class="txt">' + esc(x.t) + '</span>');
+    });
+    el.innerHTML = parts.join('<span class="sep" aria-hidden="true">' + ic('chevL', 13) + '</span>');
+    // بالهاتف المسار ممكن يطول: نخلي آخر خطوة (الصفحة الحالية) هي الظاهرة
+    if (el.scrollWidth > el.clientWidth) el.scrollLeft = -el.scrollWidth;
+  }
+
   // الأقسام الفرعية صارت تحت كل قسم بالقائمة الجانبية — الشريط الأفقي انلغى.
   // نخليها تحدّث القائمة بدل الشريط (كل الأماكن القديمة اللي تناديها تضل شغالة).
   function renderSubnav() {
@@ -4824,6 +4902,7 @@
 
     const loggedIn = view !== 'login' && !!currentAdmin;
     const repMode = loggedIn && isRep();
+    if (repMode && (view === 'route' || view === 'home')) savePage('rep:' + view);
     document.body.classList.toggle('logged-in', loggedIn);
     document.body.classList.toggle('rep-mode', repMode);
     document.body.classList.toggle('hide-topbar', repMode && view !== 'admin');
@@ -4913,6 +4992,7 @@
     else if (which === 'files') { filesPage(); }
     showView('admin');
     highlightNav('admin');
+    savePage('rep:' + which);
   }
 
   // ── تسجيل الدخول ──
@@ -5340,7 +5420,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '61';
+  const HR_JS_VER = '62';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -5399,11 +5479,9 @@
       document.getElementById('notifPanel').style.display = 'none';
     }
     recCheckMine();
-    if (isPromoter()) navTo('p-promoterRoute');
-    else if (isWarehouseKeeper()) navTo('p-warehouseStatus');
-    else if (isHR()) navTo('p-leaves');
-    else if (isEmployee()) navTo('p-att');
-    else navTo('p-dash');
+    const sp = takeBootPage();
+    if (sp && sp.id.indexOf('rep:') !== 0 && findNavItem(sp.id)) { __bootPage = sp; navTo(sp.id); return; }
+    navTo(homeNavId());
   }
   // مقابلاتي: تطلع بالقائمة بس لمن عنده مقابلات عمل (المقابل ممكن يكون أي موظف)
   function recCheckMine() {
