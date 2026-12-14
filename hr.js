@@ -3135,6 +3135,7 @@
     addCustomerPhone: ['cust', function (d) { return { t: 'أضاف رقم هاتف لـ ' + d.pointName, s: [d.customerId] }; }],
     mergeCustomers: ['cust', function (d) { return { t: 'دمج زبائن مكررين بالزبون ' + d.keepId, s: [alList(d.mergeIds)] }; }],
     purgeMergedCustomers: ['cust', function (d) { return { t: 'حذف ' + d.deleted + ' زبون مدموج', tone: 'bad' }; }],
+    custImport: ['cust', function (d) { return { t: 'أضاف ' + d.count + ' زبون من ملف Excel', s: [d.first === d.last ? d.first : d.first + ' – ' + d.last, alList(d.names)] }; }],
     deleteDuplicateRows: ['cust', function (d) { return { t: 'حذف ' + d.deleted + ' صف مكرر', tone: 'bad' }; }],
     flagForPromoter: ['cust', function (d) { return { t: 'أشّر ' + d.count + ' نقاط تحتاج مروّج', s: [alList(d.points)] }; }],
     unflagForPromoter: ['cust', function (d) { return { t: 'شال إشارة المروّج عن ' + d.count + ' نقاط', s: [alList(d.points)] }; }],
@@ -3332,4 +3333,258 @@
     if (rows.length > al.lim) html += '<div class="al-more"><button type="button" class="x-btn ghost" onclick="alMore()">عرض أكثر<span class="x-small">' + (rows.length - al.lim) + '</span></button></div>';
     body.innerHTML = html;
   }
+  // ═════════════ استيراد زبائن من Excel (الإدارة) ═════════════
+  // الملف ينقرا بالمتصفح؛ الفحص والمطابقة ويا الزبائن الموجودين بالسيرفر (custImportCheck)،
+  // والإضافة (custImportSave) تعيد الفحص وتضيف بس «الجديد».
+  const ciCss = document.createElement('style');
+  ciCss.textContent = [
+    '.x-card.ci-pick{flex-direction:row;flex-wrap:wrap;align-items:stretch;padding:12px}',
+    '.ci-drop{flex:1 1 auto;width:100%;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;border:1.5px dashed var(--line-2);border-radius:16px;background:var(--field-bg);cursor:pointer;font:inherit;color:var(--ink);text-align:right}',
+    '.ci-drop:hover,.ci-drop:focus-visible{border-color:var(--accent);outline:none}',
+    '.ci-drop .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--accent);flex-shrink:0}',
+    '.ci-drop b{display:block;font-size:14.5px;font-weight:800}',
+    '.ci-drop .x-small{overflow-wrap:anywhere}',
+    '.ci-li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 20px;border-bottom:1px solid var(--row-line)}',
+    '.ci-li:last-child{border-bottom:0}',
+    '.ci-n{font-family:var(--font-heading);font-size:15px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:1px}',
+    '.ci-what{display:flex;flex-direction:column;gap:3px;min-width:0}',
+    '.ci-t{font-size:14px;font-weight:800;color:var(--ink);overflow-wrap:anywhere}',
+    '.ci-sub{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;font-weight:600;color:var(--ink-2)}',
+    '.ci-sub span{display:inline-flex;align-items:center;gap:4px}',
+    '.ci-sub .none{color:var(--muted-2)}',
+    '.ci-msg{font-size:12.5px;font-weight:700;line-height:1.55;overflow-wrap:anywhere}',
+    '.ci-msg.bad{color:var(--bad-fg)}',
+    '.ci-msg.dup{color:var(--neutral-fg)}',
+    '.ci-msg.warn{color:var(--warn-fg)}',
+    '.ci-li.bad{background:linear-gradient(90deg,transparent,var(--bad-tint) 220%)}',
+    '.ci-li .x-pill{white-space:nowrap}',
+    '.ci-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line-3);background:var(--field-bg);border-radius:0 0 20px 20px}',
+    '.ci-bar .x-grow{flex:1 1 auto}',
+    '.ci-more{display:flex;justify-content:center;padding:12px}',
+    '@media (max-width:760px){',
+    '.ci-li{grid-template-columns:40px minmax(0,1fr);row-gap:6px;padding:10px 14px}',
+    '.ci-li .x-pill{grid-column:2;justify-self:start;grid-row:1}',
+    '.ci-li .ci-what{grid-column:2}',
+    '.ci-bar{padding:12px 14px}',
+    '.ci-bar .x-btn{flex:1 1 auto}',
+    '}'
+  ].join('');
+  document.head.appendChild(ciCss);
+
+  const ci = { file: '', rows: null, res: null, sum: null, f: 'all', q: '', lim: 200, confirm: false, busy: false, err: '', seq: 0 };
+  const CI_MAX = 1000, CI_STEP = 200;
+  const CI_HEAD = ['اسم نقطة البيع', 'المنطقة', 'رقم الهاتف', 'المندوب المسؤول', 'خط العرض', 'خط الطول', 'الموقع'];
+  const CI_COLS = {
+    n: ['اسم نقطة البيع', 'اسم النقطة', 'نقطة البيع', 'اسم المحل', 'المحل', 'الاسم', 'اسم الزبون', 'الزبون'],
+    a: ['المنطقة', 'المنطقه', 'الحي', 'المنطقة السكنية'],
+    p: ['رقم الهاتف', 'الهاتف', 'رقم الموبايل', 'الموبايل', 'موبايل', 'هاتف', 'الرقم', 'رقم الزبون'],
+    r: ['المندوب المسؤول', 'المندوب', 'اسم المندوب'],
+    la: ['خط العرض', 'latitude', 'lat'],
+    lo: ['خط الطول', 'longitude', 'lng', 'long', 'lon'],
+    loc: ['الموقع', 'رابط الموقع', 'اللوكيشن', 'الاحداثيات', 'location', 'رابط']
+  };
+  const CI_ST = { new: ['good', 'جديد'], dup: ['neutral', 'مكرر'], bad: ['bad', 'غلط'], added: ['good', 'انضاف'] };
+  function ciHk(s) { return String(s == null ? '' : s).replace(/[\s_\-()]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase(); }
+  function ciLib() {
+    if (window.XLSX) return Promise.resolve();
+    if (!ciLib.p) {
+      ciLib.p = new Promise(function (ok, no) {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = ok;
+        s.onerror = function () { ciLib.p = null; no(); };
+        document.head.appendChild(s);
+      });
+    }
+    return ciLib.p;
+  }
+
+  window.buildCustImport = function () {
+    if (!apMgr()) { notAllowedPanel('هذه الصفحة متاحة للإدارة فقط'); return; }
+    Object.assign(ci, { file: '', rows: null, res: null, sum: null, f: 'all', q: '', lim: CI_STEP, confirm: false, busy: false, err: '' });
+    ci.seq++;
+    setPage('استيراد زبائن', '', '<button type="button" class="x-btn ghost" onclick="ciTemplate()">' + ic('download', 18) + '<span>نموذج Excel</span></button>');
+    document.getElementById('adminContent').innerHTML =
+      '<section class="x-card ci-pick" aria-label="ملف الزبائن"><label class="ci-drop" for="ciFile"><span class="ic">' + ic('upload', 22) + '</span>' +
+      '<span class="x-grow"><b id="ciFileT">اختيار ملف Excel</b><span class="x-small" id="ciFileS">xlsx · xls · csv</span></span></label>' +
+      '<input type="file" id="ciFile" accept=".xlsx,.xls,.csv" hidden onchange="ciPick(this)"></section>' +
+      '<div id="ciMsg"></div><div class="x-grid x-g4" id="ciKpis"></div><div id="ciMain"></div>';
+  };
+  window.ciTemplate = function () {
+    xlsxDownload('نموذج_استيراد_زبائن.xlsx', 'الزبائن', 'زبائن جدد', CI_HEAD, [], null, [28, 18, 16, 24, 13, 13, 34]);
+  };
+  function ciAlert(text) {
+    document.getElementById('ciMsg').innerHTML = text ? '<div class="x-alert bad">' + esc(text) + '</div>' : '';
+  }
+  window.ciPick = function (inp) {
+    const f = inp.files && inp.files[0];
+    inp.value = '';
+    if (!f) return;
+    const seq = ++ci.seq;
+    Object.assign(ci, { file: f.name, rows: null, res: null, sum: null, f: 'all', q: '', lim: CI_STEP, confirm: false, busy: true });
+    document.getElementById('ciFileT').textContent = f.name;
+    document.getElementById('ciFileS').textContent = 'جارٍ القراءة...';
+    document.getElementById('ciKpis').innerHTML = '';
+    document.getElementById('ciMain').innerHTML = '';
+    ciAlert('');
+    ciLib().then(function () { return f.arrayBuffer(); }).then(function (buf) {
+      if (seq !== ci.seq) return;
+      const wb = window.XLSX.read(buf, { type: 'array', raw: false, cellDates: false });
+      const out = ciRead(wb);
+      if (out.err) throw new Error(out.err);
+      ci.rows = out.rows;
+      document.getElementById('ciFileS').textContent = out.sheet + ' · ' + out.rows.length + ' سطر · جارٍ الفحص...';
+      return attPost({ action: 'custImportCheck', rows: JSON.stringify(out.rows) }).then(function (d) {
+        if (seq !== ci.seq) return;
+        if (d.result !== 'success') throw new Error(d.error === 'bad_rows' ? 'الملف فارغ أو أكثر من ' + CI_MAX + ' سطر' : errText(d.error));
+        ci.res = d.rows; ci.sum = d.sum; ci.busy = false;
+        document.getElementById('ciFileS').textContent = out.sheet + ' · ' + out.rows.length + ' سطر';
+        ciRender();
+      });
+    }).catch(function (e) {
+      if (seq !== ci.seq) return;
+      ci.busy = false;
+      document.getElementById('ciFileS').textContent = 'xlsx · xls · csv';
+      ciAlert(e && e.message && !/fetch|network|abort/i.test(e.message) ? e.message : 'تعذّر قراءة الملف أو الاتصال بالخادم');
+    });
+  };
+  // أول ورقة بيها عمود اسم + منطقة؛ سطر العناوين ممكن يكون بأول 10 سطور (النموذج بيه سطر عنوان فوگ)
+  function ciRead(wb) {
+    for (const name of wb.SheetNames || []) {
+      const ws = wb.Sheets[name];
+      if (!ws || !ws['!ref']) continue;
+      const base = window.XLSX.utils.decode_range(ws['!ref']).s.r;
+      const aoa = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true });
+      for (let h = 0; h < Math.min(10, aoa.length); h++) {
+        const map = {};
+        (aoa[h] || []).forEach(function (cell, j) {
+          const k = ciHk(cell);
+          if (!k) return;
+          Object.keys(CI_COLS).forEach(function (f) { if (map[f] == null && CI_COLS[f].some(function (s) { return ciHk(s) === k; })) map[f] = j; });
+        });
+        if (map.n == null || map.a == null) continue;
+        const rows = [];
+        for (let i = h + 1; i < aoa.length; i++) {
+          const line = aoa[i] || [];
+          const get = function (f) { const v = map[f] == null ? '' : line[map[f]]; return v == null ? '' : String(v).trim(); };
+          const r = { row: base + i + 1, n: get('n'), a: get('a'), p: get('p'), r: get('r'), la: get('la'), lo: get('lo'), loc: get('loc') };
+          if (!r.n && !r.a && !r.p && !r.r && !r.la && !r.lo && !r.loc) continue;
+          rows.push(r);
+        }
+        if (!rows.length) return { err: 'الملف ما بيه زبائن تحت العناوين' };
+        if (rows.length > CI_MAX) return { err: 'أقصى عدد ' + CI_MAX + ' زبون بالملف الواحد — الملف بيه ' + rows.length };
+        return { rows: rows, sheet: name };
+      }
+    }
+    return { err: 'الملف لازم يكون بيه عمود «اسم نقطة البيع» وعمود «المنطقة»' };
+  }
+  function ciMatchText(m) {
+    if (!m) return '';
+    const who = m.id ? m.id + ' ' + m.name : 'سطر ' + m.row + ' بالملف: ' + m.name;
+    return who + (m.area ? ' · ' + m.area : '') + (m.phone ? ' · ' + m.phone : '') + ' — ' + m.why + (m.dist != null ? ' (' + m.dist + 'م)' : '');
+  }
+  function ciRows() {
+    const q = ci.q.toLowerCase();
+    return (ci.res || []).filter(function (r) {
+      if (ci.f !== 'all' && !(ci.f === 'new' ? (r.st === 'new' || r.st === 'added') : r.st === ci.f)) return false;
+      return !q || [r.v.n, r.v.a, r.v.p, r.v.r, String(r.row)].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  window.ciSearch = function (v) { ci.q = String(v || '').trim(); ci.lim = CI_STEP; ciRenderList(); };
+  window.ciSetF = function (f) { ci.f = f; ci.lim = CI_STEP; ci.confirm = false; ciRender(); };
+  window.ciMore = function () { ci.lim += CI_STEP; ciRenderList(); };
+  function ciRender() {
+    const s = ci.sum || { total: 0, fresh: 0, dup: 0, bad: 0 };
+    const added = (ci.res || []).filter(function (r) { return r.st === 'added'; }).length;
+    apKpisTo('ciKpis', [['الزبائن بالملف', s.total, ''], added ? ['انضافوا', added, 'good'] : ['جديد', s.fresh, s.fresh ? 'good' : ''], ['مكرر', s.dup, ''], ['غلط', s.bad, s.bad ? 'bad' : '']]);
+    const main = document.getElementById('ciMain');
+    if (!document.getElementById('ciBody')) {
+      main.innerHTML = '<section class="x-card flush" aria-labelledby="ciT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="ciT">الزبائن</h2><span class="meta" id="ciMeta"></span></div>' +
+        '<div class="em-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="ciQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="ciSearch(this.value)"></div><div class="x-chips" id="ciChips"></div></div>' +
+        '<div id="ciBody"></div><div class="ci-bar" id="ciBar"></div></section>';
+    }
+    const n = function (f) { return f === 'all' ? (ci.res || []).length : (ci.res || []).filter(function (r) { return f === 'new' ? (r.st === 'new' || r.st === 'added') : r.st === f; }).length; };
+    document.getElementById('ciChips').innerHTML = [['all', 'الكل'], ['new', added ? 'انضافوا' : 'جديد'], ['dup', 'مكرر'], ['bad', 'غلط']].map(function (x) {
+      const on = ci.f === x[0];
+      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="ciSetF(\'' + x[0] + '\')">' + x[1] + '<span class="n">' + n(x[0]) + '</span></button>';
+    }).join('');
+    ciRenderList();
+    ciRenderBar();
+  }
+  function apKpisTo(id, list) {
+    document.getElementById(id).innerHTML = list.map(function (k) {
+      return '<div class="x-kpi' + (k[2] ? ' ' + k[2] : '') + '"><span class="l">' + k[0] + '</span><span class="n">' + k[1] + '</span></div>';
+    }).join('');
+  }
+  function ciRenderList() {
+    const rows = ciRows();
+    document.getElementById('ciMeta').textContent = ci.file;
+    const body = document.getElementById('ciBody');
+    if (!rows.length) { body.innerHTML = '<div class="x-empty plain">ما أكو زبائن</div>'; return; }
+    let html = '';
+    rows.slice(0, ci.lim).forEach(function (r) {
+      const st = CI_ST[r.st] || ['', r.st];
+      const v = r.v;
+      const sub = [
+        v.a ? '<span>' + ic('pin', 13) + esc(v.a) + '</span>' : '',
+        v.p ? '<span>' + ic('phone', 13) + '<bdi dir="ltr">' + esc(v.p) + '</bdi></span>' : '',
+        v.r ? '<span>' + ic('user', 13) + esc(v.r) + '</span>' : '',
+        v.lat != null ? '<span>' + ic('locate', 13) + '<bdi dir="ltr">' + v.lat.toFixed(5) + ', ' + v.lng.toFixed(5) + '</bdi></span>' : ''
+      ].filter(Boolean).join('');
+      html += '<div class="ci-li ' + r.st + '"><span class="ci-n">' + r.row + '</span><span class="ci-what">' +
+        '<span class="ci-t">' + esc(v.n || '—') + '</span>' + (sub ? '<span class="ci-sub">' + sub + '</span>' : '') +
+        r.err.map(function (e) { return '<span class="ci-msg bad">' + esc(e) + '</span>'; }).join('') +
+        (r.dup ? '<span class="ci-msg dup">' + esc((r.dup.id ? 'موجود: ' : 'مكرر: ') + ciMatchText(r.dup)) + '</span>' : '') +
+        (r.notes || []).map(function (m) { return '<span class="ci-msg warn">' + esc('انتبه: ' + ciMatchText(m)) + '</span>'; }).join('') +
+        r.warn.map(function (w) { return '<span class="ci-msg warn">' + esc(w) + '</span>'; }).join('') +
+        '</span><span class="x-pill ' + st[0] + '">' + st[1] + (r.st === 'added' && r.id ? ' · <bdi dir="ltr">' + esc(r.id) + '</bdi>' : '') + '</span></div>';
+    });
+    if (rows.length > ci.lim) html += '<div class="ci-more"><button type="button" class="x-btn ghost" onclick="ciMore()">عرض أكثر<span class="x-small">' + (rows.length - ci.lim) + '</span></button></div>';
+    body.innerHTML = html;
+  }
+  function ciRenderBar() {
+    const bar = document.getElementById('ciBar');
+    const fresh = (ci.res || []).filter(function (r) { return r.st === 'new'; }).length;
+    let html = '';
+    if (fresh) {
+      html += ci.confirm
+        ? '<button type="button" class="x-btn" id="ciSave" onclick="ciSave()">' + ic('check', 18) + 'تأكيد إضافة ' + fresh + ' زبون</button><button type="button" class="x-btn ghost" onclick="ciConfirm(false)">إلغاء</button>'
+        : '<button type="button" class="x-btn" onclick="ciConfirm(true)">' + ic('storePlus', 18) + 'إضافة ' + fresh + ' زبون جديد</button>';
+    }
+    html += '<span class="x-grow"></span><button type="button" class="x-btn ghost" onclick="ciReport()">' + ic('download', 18) + 'تقرير Excel</button>' +
+      '<button type="button" class="x-btn ghost" onclick="document.getElementById(\'ciFile\').click()">' + ic('upload', 18) + 'ملف ثاني</button>';
+    bar.innerHTML = html;
+  }
+  window.ciConfirm = function (on) { ci.confirm = !!on; ciRenderBar(); };
+  window.ciSave = function () {
+    if (ci.busy || !ci.rows) return;
+    const btn = document.getElementById('ciSave');
+    if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الإضافة...'; }
+    ci.busy = true;
+    const seq = ci.seq;
+    attPost({ action: 'custImportSave', rows: JSON.stringify(ci.rows) }).then(function (d) {
+      if (seq !== ci.seq) return;
+      ci.busy = false; ci.confirm = false;
+      if (d.result !== 'success') { showToast(d.error === 'partial' ? 'ما انضاف شي — حاول مرة ثانية' : errText(d.error), 'error'); ciRenderBar(); return; }
+      ci.res = d.rows; ci.sum = d.sum;
+      // الملف انضاف: أي ضغطة ثانية تعيد الفحص (المضاف يطلع «مكرر») — ما يتكرر
+      ci.f = 'all';
+      ciRender();
+      showToast(d.error === 'partial' ? 'انضاف ' + d.added + ' زبون بس — الباقي ما انضاف' : 'انضاف ' + d.added + ' زبون', d.error === 'partial' ? 'error' : 'success');
+    }).catch(function () {
+      if (seq !== ci.seq) return;
+      ci.busy = false; ci.confirm = false;
+      showToast('تعذّر الاتصال بالخادم — افحص الملف مرة ثانية قبل الإضافة', 'error');
+      ciRenderBar();
+    });
+  };
+  window.ciReport = function () {
+    if (!ci.res) return;
+    const rows = ci.res.map(function (r) {
+      const st = CI_ST[r.st] || ['', r.st];
+      const notes = r.err.concat(r.dup ? [(r.dup.id ? 'موجود: ' : 'مكرر: ') + ciMatchText(r.dup)] : [], (r.notes || []).map(function (m) { return 'انتبه: ' + ciMatchText(m); }), r.warn);
+      return [r.row, st[1] + (r.id ? ' ' + r.id : ''), r.v.n, r.v.a, r.v.p, r.v.r, r.v.lat == null ? '' : r.v.lat, r.v.lng == null ? '' : r.v.lng, notes.join(' · ')];
+    });
+    xlsxDownload('استيراد_زبائن_' + getTodayDateStr() + '.xlsx', 'الفحص', 'فحص ملف ' + ci.file, ['السطر', 'الحالة', 'اسم نقطة البيع', 'المنطقة', 'رقم الهاتف', 'المندوب المسؤول', 'خط العرض', 'خط الطول', 'الملاحظات'], rows, null, [8, 14, 26, 16, 14, 22, 12, 12, 60]);
+  };
 })();
