@@ -95,6 +95,16 @@
     '.ap-tags .x-pill{display:inline-flex;align-items:center;gap:4px}',
     '.ap-chg bdi{font-variant-numeric:tabular-nums;font-weight:800}',
     '.ap-chg s{opacity:.7}',
+    '.al-tools .x-select{flex:0 1 220px;width:auto;min-width:150px}',
+    '.al-cats{padding:0 20px 12px}',
+    '.al-li{grid-template-columns:62px minmax(110px,200px) minmax(0,1fr);align-items:start}',
+    '.al-li .ap-tm{font-size:15px;line-height:1.5}',
+    '.al-what{display:flex;flex-direction:column;gap:3px;min-width:0}',
+    '.al-t{font-size:14px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}',
+    '.al-what .x-small{overflow-wrap:anywhere}',
+    '.al-li.bad .al-t{color:var(--bad-fg)}',
+    '.al-more{display:flex;justify-content:center;padding:14px}',
+    '.al-more .x-btn .x-small{margin-inline-start:6px}',
     '.am-day.ed{grid-template-columns:92px minmax(0,1fr) 72px auto 34px}',
     '.am-day .ap-ed{width:32px;height:32px}',
     '.as-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}',
@@ -193,6 +203,11 @@
     '.ap-grid .nm{min-width:118px;max-width:130px;padding:8px 10px 8px 6px}',
     '.ap-li{grid-template-columns:54px minmax(0,1fr);row-gap:6px;padding:10px 14px}',
     '.ap-li .ap-tags{grid-column:1/-1}',
+    '.al-li{grid-template-columns:48px minmax(0,1fr);row-gap:4px}',
+    '.al-li .al-what{grid-column:2}',
+    '.al-li .al-what .ap-tags{grid-column:auto}',
+    '.al-tools .x-select{flex:1 1 100%}',
+    '.al-cats{padding:0 14px 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}',
     '.ap-dh{padding:8px 14px}',
     '.am-day.ed{grid-template-columns:84px minmax(0,1fr) auto 34px}',
     '.as-form{padding:14px}',
@@ -3081,4 +3096,240 @@
   }
   window.rmSetF = function (f) { rm.f = f; rm.open = ''; rm.sub = ''; if (rm.q) { rm.q = ''; const q = document.getElementById('rmQ'); if (q) q.value = ''; } rmRender(); };
   window.rmToggle = function (id) { rm.open = rm.open === id ? '' : id; rm.sub = ''; rmRender(); };
+
+  // ═════════════ سجل العمليات (الإدارة والمالك) ═════════════
+  // كل حركة بالنظام: منو سوّاها، شوكت، وعلى منو. الجملة تنبني من تفاصيل العملية المحفوظة بالسيرفر.
+  const al = { from: '', to: '', data: null, q: '', who: '', cat: 'all', lim: 300, seq: 0 };
+  const AL_MAX = 31, AL_STEP = 300;
+  const AL_CATS = [['all', 'الكل'], ['visit', 'الزيارات'], ['route', 'خطوط السير'], ['cust', 'الزبائن'], ['hr', 'الموارد البشرية'], ['att', 'الحضور'], ['acc', 'الحسابات'], ['files', 'الملفات'], ['trucks', 'السيارات'], ['set', 'الإعدادات'], ['other', 'أخرى']];
+  function alNm(u) { const x = al.data && al.data.users[u]; return x ? x[0] : (u === 'system' ? 'النظام' : String(u || '')); }
+  function alD(ymd) { return /^\d{4}-\d{2}-\d{2}$/.test(String(ymd || '')) ? apShort(ymd) : String(ymd || ''); }
+  function alRange(a, b) { return !a ? '' : (!b || a === b) ? alD(a) : alD(a) + ' – ' + alD(b); }
+  function alType(t) { return t === 'خروج' || t === 'out' ? 'انصراف' : 'حضور'; }
+  function alList(a) { return Array.isArray(a) ? a.filter(Boolean).join('، ') : ''; }
+  function alOnOff(on, a, b) { return on ? a : b; }
+  const AL_PAY = { bal: 'من الرصيد', unpaid: 'بدون راتب', split: 'جزء من الرصيد' };
+  // [القسم، الجملة] — t الجملة، s تفاصيل صغيرة، p شارات (جهاز/IP)، tone: bad للحذف والرفض
+  const AL = {
+    login: ['acc', function (d) { return { t: 'دخل للنظام', p: [d.dev, d.ip] }; }],
+    addRep: ['acc', function (d) { return { t: 'أضاف مندوب ' + d.repFullName, s: [d.loginUsername] }; }],
+    setUserDisabled: ['acc', function (d) { return { t: alOnOff(d.disabled, 'عطّل حساب ', 'فعّل حساب ') + alNm(d.targetUsername), tone: d.disabled ? 'bad' : '' }; }],
+    userMerge: ['acc', function (d) { return { t: 'دمج حساب ' + (d.fromName || d.from) + ' بحساب ' + (d.toName || alNm(d.to)) }; }],
+    submitVisit: ['visit', function (d, r) {
+      const rep = d.rep && d.rep !== alNm(r.u) ? 'المندوب ' + d.rep : '';
+      return d.isNew ? { t: 'رفع نقطة جديدة: ' + d.name, s: [d.status, d.customerId, rep] } : { t: 'زار ' + d.name, s: [d.status, d.next ? 'الزيارة الجاية ' + alD(d.next) : '', rep] };
+    }],
+    markPromoterVisit: ['visit', function (d) { return { t: 'أشّر زيارة المروّج لـ ' + d.pointName, s: [d.promoter, alD(d.date)] }; }],
+    saveRoute: ['route', function (d) { return { t: 'خطّط خط سير ' + d.rep, s: [alD(d.date), d.added + ' نقطة'] }; }],
+    saveRouteMultiDay: ['route', function (d) { return { t: 'خطّط خط سير ' + d.rep + ' لـ ' + d.daysCount + ' أيام', s: [d.totalAdded + ' نقطة'] }; }],
+    deleteRoutePoint: ['route', function (d) { return { t: 'شال ' + d.pointName + ' من خط سير ' + d.rep, s: [alD(d.date)], tone: 'bad' }; }],
+    deleteRoutePoints: ['route', function (d) { return { t: 'شال ' + d.deleted + ' نقاط من خط سير ' + d.rep, s: [alD(d.date), alList(d.names)], tone: 'bad' }; }],
+    deleteRouteForDay: ['route', function (d) { return { t: 'مسح خط سير ' + d.rep + ' كامل', s: [alD(d.date), d.deleted + ' نقطة'], tone: 'bad' }; }],
+    runAutoRouteNow: ['route', function (d) { return { t: 'شغّل خط السير التلقائي', s: [alD(d.date), d.repsProcessed + ' مندوب'] }; }],
+    setRepRouteMode: ['route', function (d) { return { t: 'خلّى خط سير ' + alNm(d.targetUsername) + ' ' + d.mode }; }],
+    savePromoterRoute: ['route', function (d) { return { t: 'خطّط جولة المروّج ' + d.promoter, s: [alD(d.date), d.added + ' نقطة'] }; }],
+    setFollowUp: ['route', function (d) { return d.date === '(إلغاء)' || !d.date ? { t: 'ألغى موعد زيارة الزبون ' + d.customerId } : { t: 'حدد موعد زيارة للزبون ' + d.customerId, s: [alD(d.date), d.rep] }; }],
+    followUpReminders: ['route', function (d) { return { t: 'أرسل تذكير مواعيد الزيارات', s: [alD(d.date), d.sent + ' من ' + d.reps + ' مندوب'] }; }],
+    autoReassignCustomer: ['cust', function (d) { return { t: 'انتقل الزبون ' + d.customerId + ' إلى ' + d.to, s: ['كان عند ' + d.from, 'بعد الزيارة'] }; }],
+    reassignCustomer: ['cust', function (d) { return d.customerId ? { t: 'نقل الزبون ' + d.customerId + ' إلى ' + d.newRep } : { t: 'نقل ' + d.count + ' زبون من ' + d.fromRep + ' إلى ' + d.newRep }; }],
+    addCustomerPhone: ['cust', function (d) { return { t: 'أضاف رقم هاتف لـ ' + d.pointName, s: [d.customerId] }; }],
+    mergeCustomers: ['cust', function (d) { return { t: 'دمج زبائن مكررين بالزبون ' + d.keepId, s: [alList(d.mergeIds)] }; }],
+    purgeMergedCustomers: ['cust', function (d) { return { t: 'حذف ' + d.deleted + ' زبون مدموج', tone: 'bad' }; }],
+    deleteDuplicateRows: ['cust', function (d) { return { t: 'حذف ' + d.deleted + ' صف مكرر', tone: 'bad' }; }],
+    flagForPromoter: ['cust', function (d) { return { t: 'أشّر ' + d.count + ' نقاط تحتاج مروّج', s: [alList(d.points)] }; }],
+    unflagForPromoter: ['cust', function (d) { return { t: 'شال إشارة المروّج عن ' + d.count + ' نقاط', s: [alList(d.points)] }; }],
+    unsetDisplayStand: ['cust', function (d) { return { t: 'شال العارضة من الزبون ' + d.customerId }; }],
+    saveLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + d.rep, s: [alRange(d.from, d.to)] }; }],
+    deleteLeave: ['hr', function (d) { return { t: 'مسح ' + d.type + ' ' + d.rep, s: [alRange(d.from, d.to)], tone: 'bad' }; }],
+    requestLeave: ['hr', function (d, r) { return { t: 'طلب ' + (d.type || 'إجازة') + (d.rep && d.rep !== alNm(r.u) ? ' لـ ' + d.rep : ''), s: [alRange(d.from, d.to), d.duration] }; }],
+    decideLeaveRequest: ['hr', function (d) {
+      const ok = d.decision === 'موافق عليه', what = (d.type || 'طلب إجازة') + (d.rep ? ' ' + d.rep : '');
+      return { t: (ok ? 'وافق على ' : 'رفض ') + what, s: [alRange(d.from, d.to), AL_PAY[d.pay] || ''], tone: ok ? '' : 'bad' };
+    }],
+    attAddLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + alNm(d.target), s: [alRange(d.from, d.to), d.duration] }; }],
+    editLeave: ['hr', function (d) {
+      const b = d.before || {}, a = d.after || {};
+      return { t: 'عدّل إجازة ' + (d.name || ''), s: [(b.type || '') + ' ' + alRange(b.from, b.to) + ' ← ' + (a.type || '') + ' ' + alRange(a.from, a.to)] };
+    }],
+    removeLeave: ['hr', function (d) { return { t: 'مسح ' + (d.type || 'إجازة') + ' ' + (d.name || ''), s: [alRange(d.from, d.to)], tone: 'bad' }; }],
+    lvAdjust: ['hr', function (d) { return { t: 'عدّل رصيد إجازات ' + alNm(d.target), s: [d.from + ' ← ' + d.to + ' يوم'] }; }],
+    empAdd: ['hr', function (d) { return { t: 'أضاف موظف ' + d.fullName, s: [d.login] }; }],
+    empSave: ['hr', function (d) { return { t: 'عدّل بيانات ' + alNm(d.target), s: (d.chg || []).map(function (c) { return c[0] + ': ' + (c[1] || '—') + ' ← ' + (c[2] || '—'); }) }; }],
+    empSetDisabled: ['hr', function (d) { return { t: alOnOff(d.disabled, 'عطّل حساب ', 'فعّل حساب ') + alNm(d.target), tone: d.disabled ? 'bad' : '' }; }],
+    empOffboard: ['hr', function (d) { return d.op === 'clear' ? { t: 'ألغى ترك العمل لـ ' + alNm(d.target) } : { t: 'سجّل ترك العمل لـ ' + alNm(d.target), s: [alD(d.date), d.reason], tone: 'bad' }; }],
+    empMerge: ['hr', function (d) { return { t: 'دمج حساب ' + d.from + ' بحساب ' + alNm(d.to) }; }],
+    erSave: ['hr', function (d) { return { t: (d.kind === 'cus' ? 'سلّم عهدة لـ ' : 'سجّل عقوبة على ') + alNm(d.target), s: [d.cat, d.title] }; }],
+    erReturn: ['hr', function (d) { return { t: d.op === 'undo' ? 'ألغى إرجاع عهدة' : 'استلم عهدة راجعة' }; }],
+    erDelete: ['hr', function (d) { return { t: 'حذف ' + (d.kind === 'cus' ? 'عهدة' : 'عقوبة') + ' من ملف ' + alNm(d.target), s: [d.title], tone: 'bad' }; }],
+    recJobSave: ['hr', function (d) { return { t: 'حفظ وظيفة ' + d.title }; }],
+    recCandAdd: ['hr', function (d) { return { t: 'أضاف متقدم ' + d.name }; }],
+    recCandSave: ['hr', function (d) { return { t: 'عدّل بيانات المتقدم ' + d.name }; }],
+    recCvUpload: ['hr', function (d) { return { t: 'رفع سيرة ذاتية' + (d.name ? ' لـ ' + d.name : '') }; }],
+    recStage: ['hr', function (d) { return { t: 'نقل ' + (d.name || 'متقدم') + ' إلى مرحلة ' + d.stage, tone: d.stage === 'مرفوض' ? 'bad' : '' }; }],
+    recIvSave: ['hr', function (d) { return { t: 'حدد مقابلة', s: [String(d.at || '').replace('T', ' ').slice(0, 16), alNm(d.who)] }; }],
+    recIvStatus: ['hr', function (d) { return { t: 'غيّر حالة مقابلة إلى ' + d.status }; }],
+    recIvEval: ['hr', function (d) { return { t: 'قيّم مقابلة', s: ['المعدل ' + d.avg, d.rec] }; }],
+    recHire: ['hr', function (d) { return { t: 'عيّن متقدم بحساب ' + d.login }; }],
+    interviewReminders: ['hr', function (d) { return { t: 'أرسل تذكير المقابلات', s: [alD(d.date), d.sent + ' تذكير'] }; }],
+    attPunch: ['att', function (d) { return { t: 'سجّل ' + alType(d.type) + ' من التطبيق', s: [d.site, d.dist !== '' && d.dist != null ? d.dist + ' م' : ''].concat(d.flags || []) }; }],
+    attManual: ['att', function (d) { return { t: 'أضاف ' + alType(d.type) + ' يدوي لـ ' + alNm(d.target), s: [alD(d.ymd) + ' ' + (d.hm || ''), d.note] }; }],
+    attFixDay: ['att', function (d) { return { t: 'عدّل دوام ' + alNm(d.target), s: [alD(d.ymd), (d.in || '—') + ' ← ' + (d.out || '—'), d.reason, d.note] }; }],
+    attDeletePunch: ['att', function (d) { return { t: 'مسح بصمة ' + alType(d.type) + ' لـ ' + alNm(d.target), s: [alD(d.ymd) + ' ' + (d.hm || '')], tone: 'bad' }; }],
+    attHoliday: ['att', function (d) { return d.op === 'del' ? { t: 'حذف عطلة ' + d.name, tone: 'bad' } : { t: 'أضاف عطلة ' + d.name, s: [alRange(d.from, d.to)] }; }],
+    attShift: ['att', function (d) { return { t: ({ add: 'أضاف', edit: 'عدّل', del: 'حذف' }[d.op] || 'عدّل') + ' دوام ' + d.name, tone: d.op === 'del' ? 'bad' : '' }; }],
+    attResetDevice: ['att', function (d) { return { t: 'صفّر موبايل ' + alNm(d.target) + ' للبصمة' }; }],
+    attRegisterDevice: ['att', function (d) { return { t: 'ربط موبايله للبصمة', p: [d.device, d.ip] }; }],
+    attSaveSettings: ['att', function () { return { t: 'عدّل إعدادات الدوام' }; }],
+    attSaveSite: ['att', function (d) { return { t: 'حفظ موقع الدوام ' + (d['الاسم'] || ''), s: [d['نصف القطر'] ? d['نصف القطر'] + ' م' : ''] }; }],
+    attDeleteSite: ['att', function () { return { t: 'حذف موقع دوام', tone: 'bad' }; }],
+    attSaveDevice: ['att', function (d) { return { t: 'حفظ جهاز البصمة ' + (d.name || ''), p: [d.sn] }; }],
+    attDeleteDevice: ['att', function (d) { return { t: 'حذف جهاز البصمة ' + (d.name || ''), p: [d.sn], tone: 'bad' }; }],
+    attDevEnroll: ['att', function (d) { return { t: 'سجّل بصمة إصبع ' + alNm(d.target) + ' على الجهاز', s: ['رقم ' + d.pin] }; }],
+    attDevDelete: ['att', function (d) { return { t: 'مسح أرقام من جهاز البصمة', s: [alList(d.pins)], tone: 'bad' }; }],
+    fileFolderSave: ['files', function (d) { return { t: 'حفظ مجلد ' + d.name }; }],
+    fileFolderDelete: ['files', function (d) { return { t: 'حذف مجلد ' + d.name, tone: 'bad' }; }],
+    fileUpload: ['files', function (d) { return { t: 'رفع ملف ' + d.name, s: [d.place] }; }],
+    fileRename: ['files', function (d) { return { t: 'غيّر اسم ملف', s: [d.from + ' ← ' + d.to] }; }],
+    fileDelete: ['files', function (d) { return { t: 'حذف ملف ' + d.name, tone: 'bad' }; }],
+    pfUpload: ['files', function (d) { return { t: 'رفع ' + d.cat + ' لـ ' + alNm(d.id), s: [d.name] }; }],
+    pfEdit: ['files', function (d) { return { t: 'عدّل ملف ' + d.name + ' لـ ' + alNm(d.owner), s: [d.cat] }; }],
+    pfDelete: ['files', function (d) { return { t: 'حذف ملف ' + d.name + ' من ملف ' + alNm(d.owner), tone: 'bad' }; }],
+    assignTruckRep: ['trucks', function (d) { return { t: 'خصّص السيارة ' + d.truckNumber + ' لـ ' + d.rep, s: [alRange(d.date, d.toDate)] }; }],
+    acknowledgeTruckAssignment: ['trucks', function (d) { return { t: 'استلم السيارة ' + d.truckNumber, s: [alD(d.date)] }; }],
+    rejectTruckAssignment: ['trucks', function (d) { return { t: 'رفض السيارة ' + d.truckNumber, s: [alD(d.date)], tone: 'bad' }; }],
+    addTruck: ['trucks', function (d) { return { t: 'أضاف سيارة ' + d.number, s: [d.driver] }; }],
+    saveTruckStatus: ['trucks', function (d) { return { t: 'حدّث حالة السيارة ' + d.truckNumber, s: [d.status, d.destination, alD(d.date)] }; }],
+    saveCompetitors: ['set', function (d) { return { t: 'عدّل قائمة الشركات المنافسة', s: [d.count + ' شركة'] }; }],
+    saveEmailSettings: ['set', function () { return { t: 'عدّل إعدادات البريد' }; }],
+    toggleEmailHoliday: ['set', function (d) { return { t: d.op === 'del' ? 'شال عطلة البريد' : 'أضاف عطلة للبريد', s: [alD(d.date)] }; }],
+    saveNotificationSettings: ['set', function () { return { t: 'عدّل إعدادات الإشعارات' }; }],
+    saveFormSchema: ['set', function (d) { return { t: 'عدّل تصميم الفورمة', s: [d.count + ' حقل'] }; }]
+  };
+  function alView(r) {
+    const x = AL[r.a], d = r.d && typeof r.d === 'object' ? r.d : {};
+    let v = null;
+    try { v = x ? x[1](d, r) : null; } catch (e) { v = null; }
+    if (!v) v = { t: r.a, s: [typeof r.d === 'string' ? r.d : JSON.stringify(r.d || {}).slice(0, 160)] };
+    v.cat = x ? x[0] : 'other';
+    v.s = (v.s || []).filter(function (s) { return s != null && String(s).trim() && !/undefined|NaN/.test(String(s)); });
+    v.p = (v.p || []).filter(Boolean);
+    return v;
+  }
+  window.buildActivityLog = function () {
+    const today = getTodayDateStr();
+    al.from = today; al.to = today; al.q = ''; al.who = ''; al.cat = 'all'; al.data = null;
+    const back = typeof window.pageRestore === 'function' ? window.pageRestore('al') : '';
+    if (back && /^\d{4}-\d{2}-\d{2}$/.test(back.from) && /^\d{4}-\d{2}-\d{2}$/.test(back.to) && back.to <= today) { al.from = back.from; al.to = back.to; al.who = back.who || ''; al.cat = back.cat || 'all'; }
+    setPage('سجل العمليات', '', '');
+    document.getElementById('adminContent').innerHTML =
+      '<div class="ap-bar"><div class="ap-range"><div class="x-field"><label for="alFrom">من</label><input type="date" id="alFrom" class="x-input sm"></div>' +
+      '<div class="x-field"><label for="alTo">إلى</label><input type="date" id="alTo" class="x-input sm"></div></div>' +
+      '<div class="x-chips" id="alQuick"></div></div>' +
+      '<div class="x-grid x-g4" id="alKpis"></div>' +
+      '<section class="x-card flush" aria-labelledby="alT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="alT">العمليات</h2><span class="meta" id="alMeta"></span></div>' +
+      '<div class="em-tools al-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="alQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="alSearch(this.value)"></div>' +
+      '<select id="alWho" class="x-select sm" aria-label="الشخص" onchange="alSetWho(this.value)"></select></div>' +
+      '<div class="x-chips al-cats" id="alCats"></div><div id="alBody"></div></section>';
+    const f = document.getElementById('alFrom'), t = document.getElementById('alTo');
+    f.value = al.from; t.value = al.to; f.max = today; t.max = today;
+    f.onchange = t.onchange = function () { al.from = f.value || al.from; al.to = t.value || al.to; alLoad(); };
+    alLoad();
+  };
+  function alMemo() { if (typeof window.pageMemo === 'function') window.pageMemo({ al: { from: al.from, to: al.to, who: al.who, cat: al.cat } }); }
+  function alQuickKey() {
+    const today = getTodayDateStr();
+    if (al.to === today && al.from === today) return 'today';
+    const y = ymdShift(today, -1);
+    if (al.from === y && al.to === y) return 'yday';
+    if (al.to === today && al.from === ymdShift(today, -6)) return 'week';
+    return '';
+  }
+  window.alQuick = function (k) {
+    const today = getTodayDateStr();
+    if (k === 'today') { al.from = today; al.to = today; }
+    else if (k === 'yday') { al.from = ymdShift(today, -1); al.to = al.from; }
+    else { al.from = ymdShift(today, -6); al.to = today; }
+    document.getElementById('alFrom').value = al.from; document.getElementById('alTo').value = al.to;
+    alLoad();
+  };
+  function alLoad() {
+    const qk = alQuickKey();
+    document.getElementById('alQuick').innerHTML = [['today', 'اليوم'], ['yday', 'أمس'], ['week', 'آخر 7 أيام']].map(function (x) {
+      const on = qk === x[0];
+      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="alQuick(\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('');
+    const body = document.getElementById('alBody');
+    document.getElementById('alKpis').innerHTML = '';
+    document.getElementById('alCats').innerHTML = '';
+    document.getElementById('alMeta').textContent = alRange(al.from, al.to);
+    alMemo();
+    if (al.from > al.to) { body.innerHTML = '<div class="x-alert bad" style="margin:14px;">تاريخ "من" بعد "إلى"</div>'; return; }
+    if (apSpan(al.from, al.to) > AL_MAX) { body.innerHTML = '<div class="x-alert bad" style="margin:14px;">أقصى مدة ' + AL_MAX + ' يوم</div>'; return; }
+    body.innerHTML = '<div class="x-loading">جارٍ التحميل...</div>';
+    const seq = ++al.seq;
+    hrGet('getActivityLog&from=' + al.from + '&to=' + al.to).then(function (d) {
+      if (seq !== al.seq) return;
+      if (d.result !== 'success') { body.innerHTML = '<div class="x-alert bad" style="margin:14px;">' + errText(d.error) + '</div>'; return; }
+      d.users = d.users || {};
+      al.data = d;
+      d.rows.forEach(function (r) {
+        r.v = alView(r);
+        r.name = alNm(r.u);
+        r.role = (d.users[r.u] || [])[1] || r.r || '';
+        r.txt = [r.name, r.u, r.v.t].concat(r.v.s, r.v.p).join(' ').toLowerCase();
+      });
+      al.lim = AL_STEP;
+      alRender();
+    }).catch(function () { if (seq === al.seq) body.innerHTML = '<div class="x-alert bad" style="margin:14px;">تعذّر الاتصال بالخادم</div>'; });
+  }
+  window.alSearch = function (v) { al.q = String(v || '').trim().toLowerCase(); al.lim = AL_STEP; alRender(); };
+  window.alSetWho = function (v) { al.who = v || ''; al.lim = AL_STEP; alMemo(); alRender(); };
+  window.alSetCat = function (c) { al.cat = c; al.lim = AL_STEP; alMemo(); alRender(); };
+  window.alMore = function () { al.lim += AL_STEP; alRender(); };
+  function alRender() {
+    const d = al.data;
+    if (!d) return;
+    const base = d.rows.filter(function (r) { return (!al.who || r.u === al.who) && (!al.q || r.txt.indexOf(al.q) !== -1); });
+    const rows = base.filter(function (r) { return al.cat === 'all' || r.v.cat === al.cat; });
+    const people = {};
+    d.rows.forEach(function (r) { people[r.u] = (people[r.u] || 0) + 1; });
+    const visits = base.filter(function (r) { return r.a === 'submitVisit'; }).length, dels = base.filter(function (r) { return r.v.tone === 'bad'; }).length;
+    const who = {}; base.forEach(function (r) { who[r.u] = 1; });
+    document.getElementById('alKpis').innerHTML = [['العمليات', base.length, ''], ['الأشخاص', Object.keys(who).length, ''], ['الزيارات', visits, visits ? 'good' : ''], ['حذف ورفض', dels, dels ? 'bad' : '']].map(function (k) {
+      return '<div class="x-kpi' + (k[2] ? ' ' + k[2] : '') + '"><span class="l">' + k[0] + '</span><span class="n">' + k[1] + '</span></div>';
+    }).join('');
+    const sel = document.getElementById('alWho');
+    if (al.who && !people[al.who]) people[al.who] = 0;
+    sel.innerHTML = '<option value="">كل الأشخاص</option>' + Object.keys(people).sort(function (a, b) { return alNm(a).localeCompare(alNm(b), 'ar'); }).map(function (u) {
+      return '<option value="' + esc(u) + '"' + (u === al.who ? ' selected' : '') + '>' + esc(alNm(u)) + ' (' + people[u] + ')</option>';
+    }).join('');
+    const n = function (c) { return c === 'all' ? base.length : base.filter(function (r) { return r.v.cat === c; }).length; };
+    document.getElementById('alCats').innerHTML = AL_CATS.filter(function (c) { return c[0] === 'all' || c[0] === al.cat || n(c[0]); }).map(function (c) {
+      const on = al.cat === c[0];
+      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="alSetCat(\'' + c[0] + '\')">' + c[1] + '<span class="n">' + n(c[0]) + '</span></button>';
+    }).join('');
+    document.getElementById('alMeta').textContent = alRange(al.from, al.to) + (d.more ? ' · أحدث ' + d.rows.length : '');
+    const body = document.getElementById('alBody');
+    if (!rows.length) { body.innerHTML = '<div class="x-empty plain">ما أكو عمليات</div>'; return; }
+    const cnt = {}; rows.forEach(function (r) { cnt[r.ymd] = (cnt[r.ymd] || 0) + 1; });
+    let html = '', cur = '';
+    rows.slice(0, al.lim).forEach(function (r) {
+      if (r.ymd !== cur) {
+        if (cur) html += '</div>';
+        cur = r.ymd;
+        html += '<div class="ap-day"><div class="ap-dh"><b>' + esc(arDate(cur, true)) + '</b><span>' + cnt[cur] + '</span></div>';
+      }
+      const v = r.v;
+      html += '<div class="ap-li ro al-li' + (v.tone === 'bad' ? ' bad' : '') + '">' +
+        '<span class="ap-tm"><bdi dir="ltr">' + esc(r.hm) + '</bdi></span>' +
+        '<span class="ab-who"><b>' + esc(r.name) + '</b>' + (r.role ? '<span class="x-small">' + esc(r.role) + '</span>' : '') + '</span>' +
+        '<span class="al-what"><span class="al-t">' + esc(v.t) + '</span>' +
+        (v.s.length ? '<span class="x-small">' + v.s.map(function (s) { return esc(s); }).join(' · ') + '</span>' : '') +
+        (v.p.length ? '<span class="ap-tags">' + v.p.map(function (p) { return '<span class="x-pill outline"><bdi dir="ltr">' + esc(p) + '</bdi></span>'; }).join('') + '</span>' : '') +
+        '</span></div>';
+    });
+    html += '</div>';
+    if (rows.length > al.lim) html += '<div class="al-more"><button type="button" class="x-btn ghost" onclick="alMore()">عرض أكثر<span class="x-small">' + (rows.length - al.lim) + '</span></button></div>';
+    body.innerHTML = html;
+  }
 })();
