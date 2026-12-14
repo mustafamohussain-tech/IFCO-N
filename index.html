@@ -4699,6 +4699,7 @@
         { id: 'p-formBuilder', label: 'تصميم الفورمة', fn: buildFormBuilderPanelDirect },
         { id: 'p-settings', label: 'الإشعارات والجدولة', fn: buildSettingsHub },
         { id: 'p-dataTools', label: 'أدوات البيانات', fn: buildDataToolsHub },
+        { id: 'p-custImport', label: 'استيراد زبائن', fn: hrPage('buildCustImport') },
         { id: 'p-activityLog', label: 'سجل العمليات', fn: hrPage('buildActivityLog') }
       ] : isOwner() ? [
         { id: 'p-activityLog', label: 'سجل العمليات', fn: hrPage('buildActivityLog') }
@@ -5423,7 +5424,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '63';
+  const HR_JS_VER = '65';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
