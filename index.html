@@ -7726,8 +7726,8 @@
   let mapRefreshTimer = null;
   let mapAllPoints = [];
   let mapHidden = {};
-  const MAP_COLORS = { 'تم البيع': '#2F7D4F', 'لديه مخزون': '#A97517', 'لا يريد التعامل معنا': '#B3261E', 'مسؤول المشتريات غير متواجد': '#6B4C9A', '': '#9A9184' };
-  const MAP_NAMES = { 'تم البيع': 'تم البيع', 'لديه مخزون': 'لديه مخزون', 'لا يريد التعامل معنا': 'لا يريد التعامل', 'مسؤول المشتريات غير متواجد': 'المسؤول غير متواجد', '': 'بدون حالة' };
+  const MAP_COLORS = { 'تم البيع': '#2F7D4F', 'لديه مخزون': '#A97517', 'لا يريد التعامل معنا': '#B3261E', 'مسؤول المشتريات غير متواجد': '#6B4C9A', 'لم يُزر': '#2F6FED', '': '#9A9184' };
+  const MAP_NAMES = { 'تم البيع': 'تم البيع', 'لديه مخزون': 'لديه مخزون', 'لا يريد التعامل معنا': 'لا يريد التعامل', 'مسؤول المشتريات غير متواجد': 'المسؤول غير متواجد', 'لم يُزر': 'لم يُزر بعد', '': 'بدون حالة' };
   function buildMapPanel() {
     const content = document.getElementById('adminContent');
     if (!(canPlan() || isManagement() || isOwner())) { notAllowedPanel('هذه الصفحة غير متاحة لحسابك'); return; }
@@ -7802,7 +7802,7 @@
       const phone = normPhone(p.p);
       const marker = L.circleMarker([p.lt, p.ln], { radius: 7, fillColor: MAP_COLORS[st], color: '#fff', weight: 2.5, opacity: 1, fillOpacity: 0.95 });
       marker.bindPopup('<div style="direction:rtl;font-family:Cairo,Tahoma;min-width:220px;display:flex;flex-direction:column;gap:6px;">' +
-        '<b style="font-size:14px;">' + esc(p.n) + '</b>' + (st ? '<span class="x-pill ' + statusTone(st) + '" style="align-self:flex-start;">' + esc(st) + '</span>' : '') +
+        '<b style="font-size:14px;">' + esc(p.n) + '</b>' + (st ? '<span class="x-pill ' + (st === 'لم يُزر' ? 'info' : statusTone(st)) + '" style="align-self:flex-start;">' + esc(MAP_NAMES[st] || st) + '</span>' : '') +
         '<span style="font-size:12px;color:#6B6358;">' + esc([p.a, p.r, p.d ? 'آخر زيارة ' + p.d : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;">' +
         (p.id && !isOwner() ? '<button type="button" class="x-btn ghost sm" onclick="openCustomerTimelineFor(\'' + String(p.id).replace(/[^a-zA-Z0-9_-]/g, '') + '\')">سجل الزبون</button>' : '') +
