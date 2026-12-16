@@ -34,6 +34,13 @@
     '.ab-p .hd .x-btn{margin-inline-start:auto}',
     '.ab-chips{display:flex;flex-wrap:wrap;gap:6px}',
     '.ab-acts{display:flex;flex-wrap:wrap;gap:8px}',
+    '.ep-av{position:relative;flex-shrink:0}',
+    '.ep-avl{display:block;position:relative;cursor:pointer;border-radius:16px}',
+    '.ep-avl:focus-within,.ep-avl:hover{outline:2px solid var(--accent);outline-offset:2px}',
+    '.ep-avl.busy{opacity:.5;pointer-events:none}',
+    '.ep-cam{position:absolute;bottom:-4px;inset-inline-start:-4px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff}',
+    '.ep-avdel{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#fff;color:var(--bad-fg);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}',
+    '.ep-avdel.ask{background:var(--bad-fg);color:#fff}',
     '.ab-hb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;font-weight:700;color:var(--ink-2)}',
     '.ab-hl{display:inline-flex;align-items:center;gap:6px}',
     '.ab-hl .x-link{font-size:12px;color:var(--bad-fg)}',
@@ -237,8 +244,13 @@
     return fetchWithTimeout(WEB_APP_URL + '?action=' + q + '&username=' + encodeURIComponent((currentAdmin && currentAdmin.username) || '')).then(function (r) { return r.json(); });
   }
   function initial(n) { return String(n || '?').trim().charAt(0) || '?'; }
+  // صورة الحساب إن وجدت، وإلا أول حرف من الاسم (يرجع الحرف إذا الصورة ما انفتحت)
+  function avHtml(name, photo, extra) {
+    return '<span class="x-av' + (photo ? ' ph' : '') + (extra ? ' ' + extra : '') + '">' + esc(initial(name)) +
+      (photo ? '<img src="' + esc(WEB_APP_URL + photo) + '" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove(\'ph\');this.remove()">' : '') + '</span>';
+  }
   function errText(code) {
-    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', not_late: 'ما أكو تأخير', not_early: 'ما أكو خروج مبكر', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
+    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', not_late: 'ما أكو تأخير', too_large: 'الملف كبير', bad_type: 'نوع الملف مو مدعوم', no_storage: 'التخزين مو مفعّل', not_early: 'ما أكو خروج مبكر', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
   }
 
   // ═════════════ لوحة الحضور ═════════════
@@ -306,7 +318,7 @@
     const open = ab.open === r.username;
     const id = 'abd-' + r.username.replace(/[^A-Za-z0-9_-]/g, '_');
     return '<button type="button" class="ab-row" aria-expanded="' + open + '" aria-controls="' + id + '" data-u="' + esc(r.username) + '" onclick="abToggle(this.getAttribute(\'data-u\'))">' +
-      '<span class="x-av">' + esc(initial(r.name)) + '</span>' +
+      avHtml(r.name, r.photo) +
       '<span class="ab-who"><b>' + esc(r.name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
       '<span class="ab-times">' + t('حضور', r.in) + t('انصراف', r.out) + '</span>' +
       '<span class="ab-st">' + (fc ? '<span class="flag" title="' + fc + ' ملاحظة">' + ic('warn', 16) + '</span>' : '') + '<span class="x-pill ' + st[0] + '">' + esc(label) + '</span>' + extraPills(r) + '</span>' +
@@ -1128,7 +1140,7 @@
     const sub = [r.title || r.role, r.dept].filter(Boolean).join(' · ');
     const dim = r.disabled || emGone(r);
     return '<button type="button" class="em-row' + (dim ? ' off' : '') + '" data-u="' + esc(r.username) + '" onclick="emToggle(this.getAttribute(\'data-u\'))">' +
-      '<span class="x-av' + (dim ? ' soft' : '') + '">' + esc(initial(r.name)) + '</span>' +
+      avHtml(r.name, r.photo, dim ? 'soft' : '') +
       '<span class="ab-who"><b>' + esc(r.name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
       '<span class="em-kind">' + (ROLE_KIND[r.kind] || '') + '</span>' +
       '<span class="ab-st">' + (r.cus && !dim ? '<span class="x-pill outline">' + ic('box', 12) + 'عهدة ' + r.cus + '</span>' : '') + emStPill(r) + '</span></button>';
@@ -1247,10 +1259,55 @@
         epK('الغياب', p.absent, p.absent ? 'bad' : '') + epK('الإجازات', p.leave, '');
     }
     k += epK('العقوبات', r.pen, r.pen ? 'warn' : '') + epK('العهد', r.cus, '', r.cus ? 'مستلمة' : '');
-    head.innerHTML = '<div class="ep-id"><span class="x-av' + (r.disabled || emGone(r) ? ' soft' : '') + '">' + esc(initial(r.name)) + '</span><div class="t"><h2>' + esc(r.name) + '</h2>' +
+    head.innerHTML = '<div class="ep-id"><div class="ep-av"><label class="ep-avl" for="epPhoto" aria-label="' + (r.photo ? 'تغيير الصورة' : 'إضافة صورة') + '">' + avHtml(r.name, r.photo, r.disabled || emGone(r) ? 'soft' : '') +
+      '<span class="ep-cam" aria-hidden="true">' + ic('camera', 14) + '</span></label><input type="file" id="epPhoto" accept="image/*" hidden onchange="epPhotoPick(this)">' +
+      (r.photo ? '<button type="button" class="ep-avdel" aria-label="حذف الصورة" onclick="epPhotoDel(this)">' + ic('trash', 13) + '</button>' : '') + '</div><div class="t"><h2>' + esc(r.name) + '</h2>' +
       '<span class="x-small">' + esc(sub) + (r.hireDate ? ' · من ' + esc(rcYmdText(r.hireDate)) : '') + ' · <bdi dir="ltr">' + esc(r.username) + '</bdi></span><div class="ep-pills">' + pills + '</div></div></div>' +
       (p ? '<span class="x-label ep-kh">' + esc(monthLabel(cur)) + '</span>' : '') + '<div class="ep-k">' + k + '</div>';
   }
+  // صورة الموظف: تنقص مربع من الوسط 320px JPEG بالمتصفح وبعدين تنرفع
+  function avPrep(file) {
+    return new Promise(function (ok, no) {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        const S = 320, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+        if (!s) { URL.revokeObjectURL(url); no(); return; }
+        const c = document.createElement('canvas'); c.width = S; c.height = S;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+        g.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, S, S);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { if (b) ok(b); else no(); }, 'image/jpeg', 0.86);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.src = url;
+    });
+  }
+  function epPhotoDone(r, d, msg) {
+    if (d.result !== 'success') { showToast(errText(d.error), 'error'); return; }
+    r.photo = d.photo || '';
+    epHead(r);
+    if (typeof window.myPhotoRefresh === 'function' && currentAdmin && currentAdmin.username === r.username) window.myPhotoRefresh();
+    showToast(msg, 'success');
+  }
+  window.epPhotoPick = function (inp) {
+    const f = inp.files && inp.files[0], r = epRow();
+    inp.value = '';
+    if (!f || !r) return;
+    const lab = document.querySelector('.ep-avl');
+    if (lab) lab.classList.add('busy');
+    avPrep(f).then(function (blob) {
+      return attPost({ action: 'empPhoto', target: r.username, op: 'set', file: blob });
+    }).then(function (d) { epPhotoDone(r, d, 'انحفظت الصورة'); }).catch(function () { showToast('تعذّر رفع الصورة', 'error'); })
+      .then(function () { const l = document.querySelector('.ep-avl'); if (l) l.classList.remove('busy'); });
+  };
+  window.epPhotoDel = function (btn) {
+    const r = epRow();
+    if (!r) return;
+    if (!btn.classList.contains('ask')) { btn.classList.add('ask'); btn.setAttribute('aria-label', 'تأكيد حذف الصورة'); setTimeout(function () { btn.classList.remove('ask'); btn.setAttribute('aria-label', 'حذف الصورة'); }, 3000); return; }
+    btn.disabled = true;
+    attPost({ action: 'empPhoto', target: r.username, op: 'del' }).then(function (d) { epPhotoDone(r, d, 'انحذفت الصورة'); })
+      .catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
+  };
   function epTabsHtml(r) {
     const el = document.getElementById('epTabs');
     if (!el) return;
@@ -2165,7 +2222,7 @@
       det = '<div class="ab-det">' + (dd === undefined ? '<div class="x-loading">جارٍ التحميل...</div>' : dd === null ? '<div class="x-alert bad">تعذّر التحميل</div>' : dayList(dd, r.username)) + '</div>';
     }
     return '<button type="button" class="am-tr" aria-expanded="' + open + '" data-u="' + esc(r.username) + '" onclick="amToggle(this.getAttribute(\'data-u\'))">' +
-      '<span class="x-av">' + esc(initial(r.name)) + '</span><span class="ab-who"><b>' + esc(r.name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
+      avHtml(r.name, r.photo) + '<span class="ab-who"><b>' + esc(r.name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
       '<span class="am-stats">' +
       c('حضور', r.present + '<span class="x-small" style="font-weight:700;"> / ' + r.workDays + '</span>', r.present ? '' : 'z', r.offWork ? '+' + r.offWork + ' بالعطلة' : '') +
       c('تأخير', r.lateDays, r.lateDays ? 'warn' : 'z', [r.lateMin ? fmtMin(r.lateMin) : '', r.earlyMin ? 'انصراف مبكر ' + fmtMin(r.earlyMin) : '']) +
@@ -3199,6 +3256,7 @@
       const ok = d.decision === 'موافق عليه', what = (d.type || 'طلب إجازة') + (d.rep ? ' ' + d.rep : '');
       return { t: (ok ? 'وافق على ' : 'رفض ') + what, s: [alRange(d.from, d.to), AL_PAY[d.pay] || ''], tone: ok ? '' : 'bad' };
     }],
+    empPhoto: ['hr', function (d) { return { t: (d.op === 'del' ? 'حذف صورة ' : 'غيّر صورة ') + (d.name || alNm(d.target)), tone: d.op === 'del' ? 'bad' : '' }; }],
     attHourly: ['hr', function (d) { return { t: 'حسب زمنية لـ ' + (d.name || alNm(d.target)), s: [alD(d.date), (d.side === 'out' ? 'خروج مبكر ' : 'تأخير ') + d.from + '–' + d.to, d.min + ' دقيقة', 'الرصيد ' + Math.round(d.used) + '/' + d.limit + ' دقيقة'] }; }],
     attAddLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + alNm(d.target), s: [alRange(d.from, d.to), d.duration] }; }],
     editLeave: ['hr', function (d) {
