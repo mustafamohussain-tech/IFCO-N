@@ -34,6 +34,10 @@
     '.ab-p .hd .x-btn{margin-inline-start:auto}',
     '.ab-chips{display:flex;flex-wrap:wrap;gap:6px}',
     '.ab-acts{display:flex;flex-wrap:wrap;gap:8px}',
+    '.ab-hb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;font-weight:700;color:var(--ink-2)}',
+    '.ab-hl{display:inline-flex;align-items:center;gap:6px}',
+    '.ab-hl .x-link{font-size:12px;color:var(--bad-fg)}',
+    '.ab-hbtn.over{background:var(--bad-fg)}',
     '.ab-fix{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}',
     '.ab-fix .hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px}',
     '.ab-fix-g{display:grid;grid-template-columns:130px 130px 170px minmax(0,1fr);gap:8px;align-items:end}',
@@ -234,11 +238,11 @@
   }
   function initial(n) { return String(n || '?').trim().charAt(0) || '?'; }
   function errText(code) {
-    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
+    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', not_late: 'ما أكو تأخير', not_early: 'ما أكو خروج مبكر', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
   }
 
   // ═════════════ لوحة الحضور ═════════════
-  let ab = { rows: [], filter: '', open: '', date: '', del: '', leave: false, go: null, scroll: false };
+  let ab = { rows: [], filter: '', open: '', date: '', del: '', leave: false, go: null, scroll: false, hLimit: 480, hask: '' };
 
   window.buildAttBoard = function () {
     setPage('الحضور', '');
@@ -265,6 +269,7 @@
     hrGet('attBoard&date=' + encodeURIComponent(date)).then(function (d) {
       if (ab.date !== date) return;
       if (d.result !== 'success') { document.getElementById('abList').innerHTML = '<div class="x-alert bad" style="margin:14px;">' + errText(d.error) + '</div>'; return; }
+      ab.hLimit = d.hLimit != null ? d.hLimit : 480;
       ab.rows = (d.rows || []).slice().sort(function (a, b) { return (ORDER[a.status] - ORDER[b.status]) || a.name.localeCompare(b.name, 'ar'); });
       setPage('الحضور', arDate(date, true) + (d.holiday ? ' · ' + d.holiday : ''));
       renderAttBoard();
@@ -307,7 +312,7 @@
       '<span class="ab-st">' + (fc ? '<span class="flag" title="' + fc + ' ملاحظة">' + ic('warn', 16) + '</span>' : '') + '<span class="x-pill ' + st[0] + '">' + esc(label) + '</span>' + extraPills(r) + '</span>' +
       '</button>' + (open ? '<div class="ab-det" id="' + id + '">' + abDetail(r) + '</div>' : '');
   }
-  window.abToggle = function (u) { ab.open = ab.open === u ? '' : u; ab.del = ''; ab.leave = false; renderAttBoard(); };
+  window.abToggle = function (u) { ab.open = ab.open === u ? '' : u; ab.del = ''; ab.leave = false; ab.hask = ''; renderAttBoard(); };
   function extraPills(r) {
     return (r.earlyMin ? '<span class="x-pill warn">انصراف مبكر ' + fmtMin(r.earlyMin) + '</span>' : '') +
       (r.leaveMin ? '<span class="x-pill info">' + esc(r.leaveType && r.leaveType !== 'إجازة' ? r.leaveType : 'إجازة') + ' ' + fmtMin(r.leaveMin) + '</span>' : '');
@@ -325,21 +330,66 @@
     else if (p.net === 'لا') chips.push('<span class="x-pill warn">' + ic('wifi', 12) + 'شبكة ثانية</span>');
     p.flags.forEach(function (f) { if (!/^يدوي/.test(f)) chips.push('<span class="x-pill warn">' + ic('warn', 12) + esc(f) + '</span>'); });
     const acts = [];
+    const hMin = type === 'in' ? r.lateMin : r.earlyMin;
+    if (hMin) acts.push('<button type="button" class="x-btn sm ab-hbtn' + ((r.hUsed || 0) + hMin > ab.hLimit ? ' over' : '') + '" aria-pressed="' + (ab.hask === type) + '" onclick="abHourly(\'' + type + '\', this)">' + ic('clock', 15) + 'زمنية <bdi>' + esc(fmtMin(hMin)) + '</bdi></button>');
     if (p.lat && p.lng) acts.push('<a class="x-btn ghost sm" href="https://www.google.com/maps?q=' + encodeURIComponent(p.lat + ',' + p.lng) + '" target="_blank" rel="noopener">' + ic('locate', 15) + 'الموقع</a>');
     if (p.selfie) acts.push('<button type="button" class="x-btn ghost sm" data-k="' + esc(p.selfie) + '" onclick="abSelfie(this.getAttribute(\'data-k\'))">' + ic('camera', 15) + 'الصورة</button>');
     acts.push('<button type="button" class="x-btn ghost sm ab-del" aria-pressed="' + (ab.del === type) + '" onclick="abDelAsk(\'' + type + '\')">' + ic('trash', 15) + 'مسح</button>');
     const ask = ab.del === type ? '<div class="x-alert bad ab-ask" role="alertdialog" aria-label="مسح البصمة"><span style="font-weight:700;">مسح بصمة ال' + label + ' <bdi dir="ltr">' + esc(p.hm) + '</bdi>؟</span>' +
       '<div class="ab-acts"><button type="button" class="x-btn danger sm" onclick="abDelPunch(this)">مسح</button><button type="button" class="x-btn ghost sm" onclick="abDelAsk(\'\')">إلغاء</button></div></div>' : '';
+    const over = hMin ? (r.hUsed || 0) + hMin - ab.hLimit : 0;
+    const hAsk = hMin && ab.hask === type ? '<div class="x-alert warn ab-ask" role="alertdialog" aria-label="زمنية"><span style="font-weight:700;">زمنية ' + esc(fmtMin(hMin)) + ' · ' + (over > 0 ? 'يتجاوز الرصيد بـ ' + esc(fmtMin(over)) : 'الباقي بعدها ' + esc(fmtMin(ab.hLimit - (r.hUsed || 0) - hMin))) + '</span>' +
+      '<div class="ab-acts"><button type="button" class="x-btn sm" onclick="abHourlySave(this)">' + ic('check', 15) + 'زمنية</button><button type="button" class="x-btn ghost sm" onclick="abHourly(\'\')">إلغاء</button></div></div>' : '';
     return '<div class="ab-p"><div class="hd">' + ic('clock', 16) + label + ' <b><bdi dir="ltr">' + esc(p.hm) + '</bdi></b></div>' +
-      (chips.length ? '<div class="ab-chips">' + chips.join('') + '</div>' : '') + (acts.length ? '<div class="ab-acts">' + acts.join('') + '</div>' : '') + ask + '</div>';
+      (chips.length ? '<div class="ab-chips">' + chips.join('') + '</div>' : '') + (acts.length ? '<div class="ab-acts">' + acts.join('') + '</div>' : '') + hAsk + ask + '</div>';
   }
   function abDetail(r) {
     const u = esc(r.username);
     const gone = (r.deleted || []).length ? '<div class="ab-gone">' + r.deleted.map(function (x) {
       return '<span>' + ic('trash', 13) + 'انمسح ال' + (x.type === 'out' ? 'انصراف' : 'حضور') + ' <bdi dir="ltr">' + esc(x.hm) + '</bdi> · ' + esc(x.by) + '</span>';
     }).join('') + '</div>' : '';
-    return abPunch('حضور', r.in, r, 'in') + abPunch('انصراف', r.out, r, 'out') + gone + abFixBox(r, u);
+    return abHourBox(r) + abPunch('حضور', r.in, r, 'in') + abPunch('انصراف', r.out, r, 'out') + gone + abFixBox(r, u);
   }
+  function amHourTxt(r) {
+    const used = r.hourUsed != null ? r.hourUsed : (r.hourLeaveMin || 0);
+    if (!used) return '';
+    const lim = r.hourLimit != null ? r.hourLimit : 480;
+    return 'زمنية ' + fmtMin(used) + ' من ' + fmtMin(lim) + (used > lim ? ' · زايد ' + fmtMin(used - lim) : '');
+  }
+  // رصيد الزمنية لهذا الشهر + زمنيات اليوم (زمنية تنمسح ترجع تأخير/خروج مبكر)
+  function abHourBox(r) {
+    const used = r.hUsed || 0, lim = ab.hLimit, over = used - lim;
+    const list = (r.hl || []).map(function (h) {
+      const mine = h.type === 'زمنية' && h.src && h.id;
+      return '<span class="ab-hl">' + ic('clock', 13) + esc(h.type) + ' <bdi dir="ltr">' + esc(h.from) + '–' + esc(h.to) + '</bdi> · ' + esc(fmtMin(h.min)) +
+        (mine ? '<button type="button" class="x-link" data-k="' + esc(h.src + h.id) + '" onclick="abHourlyUndo(this)">تراجع</button>' : '') + '</span>';
+    }).join('');
+    return '<div class="ab-hb"><span class="x-pill ' + (over > 0 ? 'bad' : used ? 'info' : 'neutral') + '">' + ic('clock', 12) + 'الزمنية هذا الشهر ' + esc(fmtMin(used)) + ' من ' + esc(fmtMin(lim)) + (over > 0 ? ' · زايد ' + esc(fmtMin(over)) : '') + '</span>' + list + '</div>';
+  }
+  window.abHourly = function (side) { ab.hask = ab.hask === side ? '' : side; ab.del = ''; renderAttBoard(); };
+  window.abHourlySave = function (btn) {
+    const side = ab.hask, u = ab.open;
+    if (!side || !u) return;
+    btn.disabled = true;
+    attPost({ action: 'attHourly', target: u, date: ab.date, side: side }).then(function (d) {
+      btn.disabled = false;
+      if (d.result !== 'success') { showToast(errText(d.error), 'error'); return; }
+      ab.hask = '';
+      showToast('انحسبت زمنية ' + fmtMin(d.min), 'success');
+      loadAttBoard();
+    }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
+  };
+  window.abHourlyUndo = function (btn) {
+    const k = btn.getAttribute('data-k');
+    if (!k) return;
+    btn.disabled = true;
+    attPost({ action: 'removeLeave', src: k.charAt(0), id: k.slice(1) }).then(function (d) {
+      btn.disabled = false;
+      if (d.result !== 'success') { showToast(errText(d.error), 'error'); return; }
+      showToast('انمسحت الزمنية', 'success');
+      loadAttBoard();
+    }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
+  };
   const FIX_REASONS = ['نسى يبصم', 'عطل بالجهاز', 'مهمة خارج الشركة', 'أخرى'];
   const LEAVE_KINDS = ['إجازة', 'بدون راتب', 'مرض', 'غياب بدون عذر'];
   function abFixBox(r, u) {
@@ -444,7 +494,7 @@
       '<section class="x-card" aria-labelledby="asWT"><h2 class="x-h2" id="asWT">الدوام</h2>' +
       '<div class="x-grid x-g2" style="gap:10px;"><div class="x-field"><label for="asStart">البداية</label><input type="time" id="asStart" class="x-input" value="' + esc(s.workStart || '') + '"></div>' +
       '<div class="x-field"><label for="asEnd">النهاية</label><input type="time" id="asEnd" class="x-input" value="' + esc(s.workEnd || '') + '"></div></div>' +
-      '<div class="as-nums">' + asNum('asGrace', 'السماح بالتأخير', 'دقيقة', 0, 180, s.graceMin || '0') + asNum('asBreak', 'الاستراحة', 'دقيقة', 0, 180, s.breakMin || '0') + asNum('asOt', 'أقل إضافي باليوم', 'دقيقة', 1, 600, s.otMin || '30') + asNum('asAcc', 'أقصى خطأ بالموقع', 'متر', 20, 1000, s.maxAccuracy || '100') + '</div>' +
+      '<div class="as-nums">' + asNum('asGrace', 'السماح بالتأخير', 'دقيقة', 0, 180, s.graceMin || '0') + asNum('asBreak', 'الاستراحة', 'دقيقة', 0, 180, s.breakMin || '0') + asNum('asOt', 'أقل إضافي باليوم', 'دقيقة', 1, 600, s.otMin || '30') + asNum('asHourly', 'الزمنية بالشهر', 'ساعة', 0, 200, s.hourlyHours || '8') + asNum('asAcc', 'أقصى خطأ بالموقع', 'متر', 20, 1000, s.maxAccuracy || '100') + '</div>' +
       '<div class="x-field"><span class="x-label" id="asDaysL">العطلة</span><div class="as-days" id="asDays" role="group" aria-labelledby="asDaysL">' + DAYS.map(function (d) {
         const on = offs.indexOf(String(d[0])) !== -1;
         return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-d="' + d[0] + '" onclick="this.classList.toggle(\'on\');this.setAttribute(\'aria-pressed\', this.classList.contains(\'on\'))">' + d[1] + '</button>';
@@ -710,12 +760,14 @@
     const f = { action: 'attSaveSettings', workStart: document.getElementById('asStart').value, workEnd: document.getElementById('asEnd').value, graceMin: document.getElementById('asGrace').value, maxAccuracy: document.getElementById('asAcc').value, offDays: offs, requireOfficeNet: sw('asNet'), selfie: sw('asSelfie'), otMin: document.getElementById('asOt').value, breakMin: document.getElementById('asBreak').value };
     if (!(+f.otMin >= 1 && +f.otMin <= 600)) { showToast('أقل إضافي بين 1 و 600 دقيقة', 'error'); return; }
     if (!/^\d{1,3}$/.test(f.breakMin) || +f.breakMin > 180) { showToast('الاستراحة بين 0 و 180 دقيقة', 'error'); return; }
+    f.hourlyHours = String(document.getElementById('asHourly').value || '').trim();
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(f.hourlyHours) || +f.hourlyHours > 200) { showToast('الزمنية بين 0 و 200 ساعة', 'error'); return; }
     btn.disabled = true;
     attPost(f).then(function (d) {
       btn.disabled = false;
       if (d.result !== 'success') { showToast(errText(d.error), 'error'); return; }
       showToast('انحفظت الإعدادات', 'success');
-      Object.assign(as.settings, { workStart: f.workStart, workEnd: f.workEnd, graceMin: f.graceMin });
+      Object.assign(as.settings, { workStart: f.workStart, workEnd: f.workEnd, graceMin: f.graceMin, hourlyHours: f.hourlyHours });
       renderShifts();
     }).catch(function () { btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); });
   };
@@ -2118,7 +2170,7 @@
       c('حضور', r.present + '<span class="x-small" style="font-weight:700;"> / ' + r.workDays + '</span>', r.present ? '' : 'z', r.offWork ? '+' + r.offWork + ' بالعطلة' : '') +
       c('تأخير', r.lateDays, r.lateDays ? 'warn' : 'z', [r.lateMin ? fmtMin(r.lateMin) : '', r.earlyMin ? 'انصراف مبكر ' + fmtMin(r.earlyMin) : '']) +
       c('غياب', r.absent, r.absent ? 'bad' : 'z') +
-      c('إجازة', r.leave, r.leave || r.hourLeaveMin ? '' : 'z', [lvSub, r.hourLeaveMin ? 'زمنية ' + fmtMin(r.hourLeaveMin) : '']) +
+      c('إجازة', r.leave, r.leave || r.hourLeaveMin || r.hourUsed ? '' : 'z', [lvSub, amHourTxt(r)]) +
       c('إضافي', ot ? fmtMin(ot) : '0', ot ? 'good' : 'z', r.offMin ? 'بالعطلة ' + fmtMin(r.offMin) : '') +
       c('ساعات العمل', r.workMin ? fmtMin(r.workMin) : '0', r.workMin ? '' : 'z') +
       '</span></button>' + det;
@@ -3147,6 +3199,7 @@
       const ok = d.decision === 'موافق عليه', what = (d.type || 'طلب إجازة') + (d.rep ? ' ' + d.rep : '');
       return { t: (ok ? 'وافق على ' : 'رفض ') + what, s: [alRange(d.from, d.to), AL_PAY[d.pay] || ''], tone: ok ? '' : 'bad' };
     }],
+    attHourly: ['hr', function (d) { return { t: 'حسب زمنية لـ ' + (d.name || alNm(d.target)), s: [alD(d.date), (d.side === 'out' ? 'خروج مبكر ' : 'تأخير ') + d.from + '–' + d.to, d.min + ' دقيقة', 'الرصيد ' + Math.round(d.used) + '/' + d.limit + ' دقيقة'] }; }],
     attAddLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + alNm(d.target), s: [alRange(d.from, d.to), d.duration] }; }],
     editLeave: ['hr', function (d) {
       const b = d.before || {}, a = d.after || {};
