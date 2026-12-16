@@ -528,6 +528,9 @@
   .x-av.sm { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; }
   .x-av.acc { background: var(--accent); color: #fff; }
   .x-av.soft { background: var(--soft-2); color: var(--muted); }
+  .x-av.ph, .side-user .av.ph { position: relative; overflow: hidden; color: transparent; }
+  .x-av.ph > img, .side-user .av.ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .x-av.soft.ph > img { opacity: .55; }
   .x-rank { width: 26px; height: 26px; border-radius: 8px; background: var(--soft-2); color: var(--muted); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .x-rank.top { background: var(--pine); color: var(--pine-fg); }
 
@@ -4824,6 +4827,39 @@
     else buildSidebarMenu();
   }
 
+  // صورة حساب المستخدم (يحطها قسم الموارد البشرية): تنجاب مرة لكل دخول وتنحفظ محلياً حتى تطلع فوراً
+  let myPhoto = { u: '', src: '', loaded: '' };
+  function myPhotoApply() {
+    const u = (currentAdmin && currentAdmin.username) || '';
+    if (!u) return;
+    if (myPhoto.u !== u) { myPhoto = { u: u, src: '', loaded: '' }; try { myPhoto.src = localStorage.getItem('ifco:av:' + u) || ''; } catch (e) {} }
+    ['sideAvatar', 'repHomeAvatar'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const old = el.querySelector('img');
+      if (old && old.getAttribute('data-src') === myPhoto.src) return;
+      if (old) old.remove();
+      el.classList.toggle('ph', !!myPhoto.src);
+      if (!myPhoto.src) return;
+      const img = document.createElement('img');
+      img.alt = ''; img.setAttribute('data-src', myPhoto.src);
+      img.onerror = function () { img.remove(); el.classList.remove('ph'); };
+      img.src = WEB_APP_URL + myPhoto.src;
+      el.appendChild(img);
+    });
+    if (myPhoto.loaded !== u) { myPhoto.loaded = u; myPhotoRefresh(); }
+  }
+  function myPhotoRefresh() {
+    const u = (currentAdmin && currentAdmin.username) || '';
+    if (!u) return;
+    fetchWithTimeout(WEB_APP_URL + '?action=myAvatar&username=' + encodeURIComponent(u)).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.result !== 'success' || myPhoto.u !== u) return;
+      myPhoto.src = d.photo || '';
+      try { localStorage.setItem('ifco:av:' + u, myPhoto.src); } catch (e) {}
+      myPhotoApply();
+    }).catch(function () {});
+  }
+  window.myPhotoRefresh = myPhotoRefresh;
   function buildSidebarMenu() {
     const nameEl = document.getElementById('sideWhoName');
     const roleEl = document.getElementById('sideWhoRole');
@@ -4833,6 +4869,7 @@
     if (nameEl) nameEl.textContent = who;
     if (roleEl) roleEl.textContent = (currentAdmin && currentAdmin.role) || '—';
     if (avEl) avEl.textContent = initialOf(who);
+    myPhotoApply();
     if (roleBadgeEl) roleBadgeEl.textContent = (currentAdmin && currentAdmin.role) || '—';
     const body = document.getElementById('sidebarBody');
     if (!body) return;
@@ -5096,6 +5133,7 @@
     if (title) title.textContent = name;
     const av = document.getElementById('repHomeAvatar');
     if (av) av.textContent = initialOf(name);
+    myPhotoApply();
     const gr = document.getElementById('repGreeting');
     if (gr) gr.textContent = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
     const hd = document.getElementById('repHeroDate');
@@ -5424,7 +5462,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '67';
+  const HR_JS_VER = '68';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
