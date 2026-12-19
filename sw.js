@@ -9,7 +9,7 @@ self.addEventListener('push', function (e) {
   e.waitUntil(self.registration.showNotification(d.title || 'إنجازات الفيحاء', {
     body: d.body || '',
     icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    badge: 'badge-96.png', // أندرويد ياخذ الشفافية بس، فلازم لوغو أبيض بخلفية شفافة
     tag: d.tag || 'ifco',
     renotify: true,
     dir: 'rtl',
