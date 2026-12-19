@@ -5462,7 +5462,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '68';
+  const HR_JS_VER = '69';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -5513,7 +5513,7 @@
     const welcome = document.getElementById('adminWelcome');
     if (welcome) welcome.textContent = 'مرحبًا ' + (currentAdmin.displayName || currentAdmin.username);
     const bell = document.getElementById('notifBell');
-    if (canPlan() || isMarketingManager()) {
+    if (canPlan() || isMarketingManager() || isHR()) {
       bell.style.display = '';
       loadNotifications();
     } else {
@@ -5580,13 +5580,19 @@
     else { renderNotifPanel(); panel.style.display = ''; }
   }
   const NOTIF_LEVEL = { urgent: ['bad', 'عاجل'], medium: ['warn', 'متوسط'], info: ['neutral', 'معلومة'] };
+  // تفعيل إشعارات هذا الجهاز من الجرس (الموارد البشرية والإدارة) — المندوب يفعّلها من «حسابي»
+  function notifPushRow() {
+    if (!(isHR() || isManagement())) return '';
+    return '<div class="x-between" style="padding:8px 14px 10px;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--row-line);"><span class="x-row-flex" style="gap:8px;"><b style="font-size:13px;">إشعارات هذا الجهاز</b><span class="x-pill" id="accPushPill"></span></span><span class="x-row-flex" id="accPushBtns"></span></div>';
+  }
   function renderNotifPanel() {
     const panel = document.getElementById('notifPanel');
     if (notifList.length === 0) {
-      panel.innerHTML = '<div class="x-empty plain">' + ic('checkCircle2', 18, 'style="vertical-align:-4px;margin-left:6px;color:var(--good)"') + 'ماكو إشعارات حاليًا</div>';
+      panel.innerHTML = notifPushRow() + '<div class="x-empty plain">' + ic('checkCircle2', 18, 'style="vertical-align:-4px;margin-left:6px;color:var(--good)"') + 'ماكو إشعارات حاليًا</div>';
+      accPushRender();
       return;
     }
-    panel.innerHTML = '<div class="x-between" style="padding:8px 14px 6px;"><b class="x-h2">الإشعارات</b><span class="x-small">' + notifList.length + ' إشعار</span></div>' +
+    panel.innerHTML = notifPushRow() + '<div class="x-between" style="padding:8px 14px 6px;"><b class="x-h2">الإشعارات</b><span class="x-small">' + notifList.length + ' إشعار</span></div>' +
       notifList.map(function (n) {
         const lv = NOTIF_LEVEL[n.level] || ['neutral', n.level || ''];
         return '<div class="notif-item"><span class="ic ' + lv[0] + ' sm">' + ic(lv[0] === 'bad' ? 'warn' : (lv[0] === 'warn' ? 'bell' : 'info'), 18) + '</span>' +
@@ -5594,6 +5600,7 @@
           '<div style="font-size:13px;line-height:1.6;color:var(--ink-2);">' + n.text + '</div></div>' +
           '<button type="button" class="x-btn ghost sm" onclick="acknowledgeNotif(\'' + String(n.id).replace(/'/g, "\\'") + '\')">تم الاطلاع</button></div>';
       }).join('');
+    accPushRender();
   }
   function acknowledgeNotif(id) {
     const body = new FormData();
@@ -6917,7 +6924,7 @@
     dashHeader();
     loadDashData();
   }
-  const NOTIF_TARGET = [['priority_high_', 'p-neglected', 'عرض النقاط'], ['route_missing_', 'p-routePlan', 'تحديد خط السير'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج']];
+  const NOTIF_TARGET = [['dev_off_', 'p-attBoard', 'الحضور'], ['priority_high_', 'p-neglected', 'عرض النقاط'], ['route_missing_', 'p-routePlan', 'تحديد خط السير'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج']];
   function refreshDashAlertBox() {
     const box = document.getElementById('dashAlertBox');
     if (!box) return;
@@ -8587,7 +8594,7 @@
   }
   // بعد الدخول: لو الإذن ممنوح من قبل، نتأكد إن اشتراك هذا الجهاز محفوظ (مرة باليوم)
   function pushInit() {
-    if (!currentAdmin || !isRep() || !pushSupported() || Notification.permission !== 'granted') return;
+    if (!currentAdmin || !(isRep() || isHR() || isManagement()) || !pushSupported() || Notification.permission !== 'granted') return;
     const key = 'ifcoPushSync:' + currentAdmin.username;
     const today = getTodayDateStr();
     let synced = false;
@@ -8645,14 +8652,14 @@
     const m = map[s] || map.unsupported;
     pill.className = 'x-pill ' + m[0];
     pill.textContent = m[1];
-    btns.innerHTML = s === 'default' ? '<button type="button" class="x-btn sm" id="accPushOn" onclick="accPushEnable()">' + ic('bell', 16) + 'تفعيل التذكيرات</button>'
+    btns.innerHTML = s === 'default' ? '<button type="button" class="x-btn sm" id="accPushOn" onclick="accPushEnable()">' + ic('bell', 16) + (isRep() ? 'تفعيل التذكيرات' : 'تفعيل الإشعارات') + '</button>'
       : s === 'granted' ? '<button type="button" class="x-btn ghost sm" id="accPushTest" onclick="accPushTest()">' + ic('send', 16) + 'إرسال إشعار تجربة</button>' : '';
   }
   function accPushEnable() {
     const b = document.getElementById('accPushOn');
     if (b) { b.disabled = true; b.innerHTML = '<span class="x-spinner"></span> جارٍ التفعيل...'; }
     pushEnable().then(function (r) {
-      if (r === 'granted') showToast('تفعّلت التذكيرات على هذا الجهاز', 'success');
+      if (r === 'granted') showToast(isRep() ? 'تفعّلت التذكيرات على هذا الجهاز' : 'تفعّلت الإشعارات على هذا الجهاز', 'success');
       else if (r === 'error') showToast('تعذر التفعيل — تأكد من النت وحاول مرة ثانية', 'error');
       accPushRender();
     });
