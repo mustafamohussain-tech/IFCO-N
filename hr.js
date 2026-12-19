@@ -8,6 +8,8 @@
     '.ab-bar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}',
     '.ab-bar .ab-date{width:170px}',
     '.ab-bar .x-seg{margin-inline-start:auto}',
+    '#abDevs{display:flex;flex-direction:column;gap:8px}',
+    '#abDevs:empty{display:none}',
     '.ab-row{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) 168px 128px;align-items:center;gap:12px;padding:11px 20px;border:0;border-bottom:1px solid var(--row-line);background:none;font:inherit;color:inherit;text-align:right;cursor:pointer}',
     '.ab-row:hover{background:var(--field-bg)}',
     '.ab-row[aria-expanded="true"]{background:var(--field-bg);border-bottom-color:transparent}',
@@ -262,7 +264,7 @@
     c.innerHTML =
       '<div class="ab-bar"><div class="x-field ab-date"><label for="abDate">اليوم</label><input type="date" id="abDate" class="x-input sm"></div>' +
       '<div class="x-seg" id="abSeg" role="tablist" aria-label="تصفية"></div></div>' +
-      '<div class="x-grid x-g4" id="abKpis"></div>' +
+      '<div id="abDevs"></div><div class="x-grid x-g4" id="abKpis"></div>' +
       '<section class="x-card flush" aria-labelledby="abT"><div class="x-card-head" style="padding:14px 20px 4px;"><h2 id="abT">الموظفين</h2><span class="meta" id="abMeta"></span></div>' +
       '<div id="abList"><div class="x-loading">جارٍ التحميل...</div></div></section>';
     const d = document.getElementById('abDate');
@@ -282,6 +284,9 @@
       if (ab.date !== date) return;
       if (d.result !== 'success') { document.getElementById('abList').innerHTML = '<div class="x-alert bad" style="margin:14px;">' + errText(d.error) + '</div>'; return; }
       ab.hLimit = d.hLimit != null ? d.hLimit : 480;
+      document.getElementById('abDevs').innerHTML = (d.devOff || []).map(function (x) {
+        return '<div class="x-alert bad" role="alert"><span class="ic">' + ic('fingerprint', 18) + '</span><span class="x-grow"><b>' + esc(x.name) + '</b> مقطوع · آخر اتصال ' + esc(x.since) + '</span></div>';
+      }).join('');
       ab.rows = (d.rows || []).slice().sort(function (a, b) { return (ORDER[a.status] - ORDER[b.status]) || a.name.localeCompare(b.name, 'ar'); });
       setPage('الحضور', arDate(date, true) + (d.holiday ? ' · ' + d.holiday : ''));
       renderAttBoard();
@@ -3256,6 +3261,8 @@
       const ok = d.decision === 'موافق عليه', what = (d.type || 'طلب إجازة') + (d.rep ? ' ' + d.rep : '');
       return { t: (ok ? 'وافق على ' : 'رفض ') + what, s: [alRange(d.from, d.to), AL_PAY[d.pay] || ''], tone: ok ? '' : 'bad' };
     }],
+    devOffline: ['hr', function (d) { return { t: 'انقطع الاتصال: ' + d.name, s: ['آخر اتصال ' + d.since, d.sent + ' إشعار'], tone: 'bad' }; }],
+    devOnline: ['hr', function (d) { return { t: 'رجع الاتصال: ' + d.name, s: ['كان مقطوع من ' + d.since, d.sent + ' إشعار'] }; }],
     empPhoto: ['hr', function (d) { return { t: (d.op === 'del' ? 'حذف صورة ' : 'غيّر صورة ') + (d.name || alNm(d.target)), tone: d.op === 'del' ? 'bad' : '' }; }],
     attHourly: ['hr', function (d) { return { t: 'حسب زمنية لـ ' + (d.name || alNm(d.target)), s: [alD(d.date), (d.side === 'out' ? 'خروج مبكر ' : 'تأخير ') + d.from + '–' + d.to, d.min + ' دقيقة', 'الرصيد ' + Math.round(d.used) + '/' + d.limit + ' دقيقة'] }; }],
     attAddLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + alNm(d.target), s: [alRange(d.from, d.to), d.duration] }; }],
