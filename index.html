@@ -314,7 +314,6 @@
     white-space: nowrap; border: 1.5px solid var(--line-2); background: #fff; color: var(--ink-2); cursor: pointer;
   }
   .subnav button.on { border-color: var(--pine); background: var(--pine); color: var(--pine-fg); order: -1; }
-  #notifPanel:empty { display: none; }
 
   @media (min-width: 1024px) {
     .side { transform: none; box-shadow: none; }
@@ -581,13 +580,53 @@
   .x-modal { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 18px 16px 22px; display: flex; flex-direction: column; gap: 12px; }
   @media (min-width: 1024px) { .x-modal-back { align-items: center; } .x-modal { border-radius: 22px; padding: 22px; } }
 
-  /* ─── الإشعارات ─── */
-  .notif-panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 6px 0; display: flex; flex-direction: column; }
-  .notif-item { display: flex; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--row-line); align-items: flex-start; }
-  .notif-item:last-child { border-bottom: none; }
-  .notif-item .ic { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 800; }
-  .notif-item b { display: block; font-size: 13.5px; }
-  .notif-item span { font-size: 12px; color: var(--muted); }
+  /* ─── الإشعارات: نافذة تطفو جنب الجرس (لابتوب) / لوحة من جوه (موبايل) ─── */
+  .nf-wrap { position: relative; flex-shrink: 0; }
+  .nf-wrap.open #notifBell { background: var(--pine); border-color: var(--pine); color: var(--pine-fg); }
+  .nf-back { display: none; }
+  .nf-pop { display: none; flex-direction: column; position: absolute; top: calc(100% + 10px); left: 0; z-index: 70; width: 420px; max-width: calc(100vw - 32px); max-height: min(640px, calc(100vh - 110px)); background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 20px 50px rgba(31,42,27,.2); overflow: hidden; }
+  .nf-pop:focus { outline: none; }
+  .nf-wrap.open .nf-pop { display: flex; animation: nfIn .16s ease-out; }
+  @keyframes nfIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .nf-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; border-bottom: 1px solid var(--row-line); flex-shrink: 0; }
+  .nf-head h2 { font-family: var(--font-heading); font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .nf-head .x-link { margin-inline-start: auto; padding: 6px 0; }
+  .nf-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  .nf-x { display: none; }
+  .nf-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+  .nf-item { position: relative; display: flex; align-items: flex-start; border-bottom: 1px solid var(--row-line); }
+  .nf-item:last-child { border-bottom: 0; }
+  .nf-go { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 0; background: none; font: inherit; color: inherit; text-align: right; }
+  button.nf-go { cursor: pointer; }
+  .nf-item:hover { background: var(--field-bg); }
+  .nf-go:focus-visible { outline-offset: -3px; border-radius: 14px; }
+  .nf-go .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .nf-go .tx b { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--ink); }
+  .nf-go .tx span { font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+  .nf-go .tx .to { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .nf-item.new { background: #FFFBF6; }
+  .nf-item.new:hover { background: var(--field-bg); }
+  .nf-go .ic { position: relative; }
+  .nf-item.new .ic::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+  .nf-item.new .nf-go { padding-inline-end: 4px; }
+  .nf-ok { flex-shrink: 0; width: 40px; height: 40px; margin: 8px 0 0 8px; border: 0; border-radius: 12px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .nf-ok:hover { background: var(--good-tint); color: var(--good); }
+  .nf-item:not(.new) .tx b { font-weight: 600; color: var(--ink-2); }
+  .nf-item:not(.new) .ic { background: var(--soft-2); color: var(--muted); }
+  .nf-sep { padding: 10px 16px 8px; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--field-bg); border-bottom: 1px solid var(--row-line); }
+  .nf-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 16px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .nf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--field-bg); flex-shrink: 0; }
+  .nf-foot b { font-size: 13px; }
+  .nf-foot > span { display: inline-flex; align-items: center; gap: 8px; }
+  @media (max-width: 700px) {
+    .nf-wrap.open .nf-back { display: block; position: fixed; inset: 0; z-index: 79; background: rgba(20,24,16,.45); animation: nfFade .18s ease-out; }
+    .nf-pop { position: fixed; inset: auto 0 0 0; z-index: 80; width: 100%; max-width: none; max-height: 88vh; border: 0; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .nf-wrap.open .nf-pop { animation: nfUp .22s cubic-bezier(.22,1,.36,1); }
+    .nf-x { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -4px 0 -4px -8px; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; }
+    body.nf-lock { overflow: hidden; }
+  }
+  @keyframes nfFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes nfUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
 
   /* ══════════ أنماط قديمة (قوالب ديناميكية) بشكل النظام الجديد ══════════ */
   .msg { display: none; margin-top: 10px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 600; line-height: 1.6; border: 1px solid transparent; }
@@ -1690,14 +1729,17 @@
             <span class="tb-sub" id="pageSubEl"></span>
           </div>
           <div class="tb-actions" id="pageActions"></div>
-          <button type="button" class="icon-btn" id="notifBell" onclick="toggleNotifPanel()" aria-label="الإشعارات" style="display:none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6z" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 004 0" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span class="badge" id="notifCount" data-n="0"></span>
-          </button>
+          <div class="nf-wrap" id="notifWrap" style="display:none;">
+            <button type="button" class="icon-btn" id="notifBell" onclick="toggleNotifPanel()" aria-label="الإشعارات" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6z" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 004 0" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="badge" id="notifCount" data-n="0"></span>
+            </button>
+            <div class="nf-back" onclick="closeNotifPanel()"></div>
+            <section class="nf-pop" id="notifPanel" role="dialog" aria-label="الإشعارات" tabindex="-1"></section>
+          </div>
           <span id="roleBadge" hidden></span>
         </header>
         <nav class="subnav" id="subnav" aria-label="أقسام فرعية"></nav>
-        <div id="notifPanel" class="notif-panel" style="display:none;"></div>
         <p id="adminWelcome" hidden></p>
 
         <!-- رئيسية المندوب -->
@@ -2345,8 +2387,6 @@
   /* loadNotifications → نسخة V42 بالأسفل */
 
   /* toggleNotifPanel → نسخة V42 بالأسفل */
-
-  const NOTIF_LEVEL_LABEL = { urgent: '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;vertical-align:1px;"></span> عاجل', medium: '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0a52e;vertical-align:1px;"></span> متوسط', info: '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#c4c4c4;vertical-align:1px;"></span> معلومة' };
 
   /* renderNotifPanel → نسخة V42 بالأسفل */
 
@@ -3180,8 +3220,6 @@
   // يحسب تاريخ البداية/النهاية حسب الفترة المختارة. "اليوم" و"فترة مخصصة"
   // يرجعون نطاقهم مباشرة، الباقي (7 أيام/30 يوم/الشهر) يحسبون من اليوم.
   /* dashRangeFor → نسخة V42 بالأسفل */
-
-  /* refreshDashAlertBox → نسخة V42 بالأسفل */
 
   /* loadDashData → نسخة V42 بالأسفل */
 
@@ -4943,6 +4981,8 @@
     disp('adminView', view === 'admin');
 
     const loggedIn = view !== 'login' && !!currentAdmin;
+    closeNotifPanel();
+    if (loggedIn) notifRefresh(600000);
     const repMode = loggedIn && isRep();
     if (repMode && (view === 'route' || view === 'home')) savePage('rep:' + view);
     document.body.classList.toggle('logged-in', loggedIn);
@@ -4951,8 +4991,6 @@
     if (view !== 'admin') {
       const nav = document.getElementById('subnav');
       if (nav && !(view === 'route' || view === 'form')) nav.innerHTML = '';
-      const np = document.getElementById('notifPanel');
-      if (np) np.style.display = 'none';
     }
     if (!repMode && view === 'route') setPage('خط سيري', '', '');
     if (!repMode && view === 'form') setPage(isRouteVisit ? 'تسجيل زيارة' : 'رفع نقطة بيع جديدة', '', '');
@@ -5513,14 +5551,9 @@
   function openAdminPanel() {
     const welcome = document.getElementById('adminWelcome');
     if (welcome) welcome.textContent = 'مرحبًا ' + (currentAdmin.displayName || currentAdmin.username);
-    const bell = document.getElementById('notifBell');
-    if (canPlan() || isMarketingManager() || isHR()) {
-      bell.style.display = '';
-      loadNotifications();
-    } else {
-      bell.style.display = 'none';
-      document.getElementById('notifPanel').style.display = 'none';
-    }
+    closeNotifPanel();
+    document.getElementById('notifWrap').style.display = notifAllowed() ? '' : 'none';
+    if (notifAllowed()) loadNotifications();
     recCheckMine();
     const sp = takeBootPage();
     if (sp && sp.id.indexOf('rep:') !== 0 && findNavItem(sp.id)) { __bootPage = sp; navTo(sp.id); return; }
@@ -5553,73 +5586,135 @@
     if (!isRep()) renderSubnav();
   }
 
-  // ── الإشعارات ──
-  function setNotifBadge(n) {
+  // ── الإشعارات ── (كل التنبيهات بالجرس بس؛ المقروء ينحسب لكل حساب وحده)
+  // بداية رقم الإشعار → الصفحة، اسم الرابط، الأيقونة
+  const NOTIF_TARGET = [['dev_off_', 'p-attBoard', 'الحضور', 'warn'], ['priority_high_', 'p-neglected', 'عرض النقاط', 'pin'], ['route_missing_', 'p-routePlan', 'تحديد خط السير', 'route'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم', 'user'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج', 'megaphone'], ['backup_stale_', 'p-settings', 'الإعدادات', 'refresh']];
+  const NOTIF_TONE = { urgent: 'bad', medium: 'warn' };
+  let notifAt = 0, notifUser = '', notifState = '', notifRead = {};
+  function notifAllowed() { return canPlan() || isMarketingManager() || isHR(); }
+  function notifUnread() { return notifList.filter(function (n) { return !n.read; }); }
+  function notifIsOpen() { const w = document.getElementById('notifWrap'); return !!w && w.classList.contains('open'); }
+  function setNotifBadge() {
     const badge = document.getElementById('notifCount');
     if (!badge) return;
+    const n = notifUnread().length;
     badge.textContent = n > 0 ? (n > 9 ? '9+' : String(n)) : '';
-    badge.setAttribute('data-n', String(n || 0));
+    badge.setAttribute('data-n', String(n));
     const bell = document.getElementById('notifBell');
     if (bell) bell.setAttribute('aria-label', n > 0 ? 'الإشعارات، ' + n + ' جديد' : 'الإشعارات');
   }
+  function notifPaint() { setNotifBadge(); if (notifIsOpen()) renderNotifPanel(); }
   function loadNotifications() {
-    fetchWithTimeout(WEB_APP_URL + '?action=getNotifications&username=' + encodeURIComponent((currentAdmin && currentAdmin.username) || '') + '&role=' + encodeURIComponent(currentAdmin.role || ''))
+    const user = (currentAdmin && currentAdmin.username) || '';
+    if (user !== notifUser) { notifUser = user; notifList = []; notifRead = {}; notifState = ''; setNotifBadge(); }
+    notifAt = Date.now();
+    fetchWithTimeout(WEB_APP_URL + '?action=getNotifications&username=' + encodeURIComponent(user) + '&role=' + encodeURIComponent(currentAdmin.role || ''))
       .then(function (res) { return res.json(); })
       .then(function (data) {
-        if (data.result !== 'success') return;
-        notifList = data.notifications || [];
-        setNotifBadge(notifList.length);
-        if (document.getElementById('notifPanel').style.display !== 'none') renderNotifPanel();
-        refreshDashAlertBox();
+        if (!currentAdmin || currentAdmin.username !== user) return;
+        if (data.result !== 'success') throw new Error('bad');
+        notifState = 'ok';
+        notifList = (data.notifications || []).concat((data.seen || []).map(function (n) { n.read = true; return n; }));
+        notifList.forEach(function (n) { if (notifRead[n.id]) n.read = true; });
+        notifPaint();
       })
-      .catch(function () {});
+      .catch(function () {
+        if (!currentAdmin || currentAdmin.username !== user) return;
+        notifAt = 0;
+        if (notifState !== 'ok') notifState = 'err';
+        notifPaint();
+      });
   }
+  // العدد يتجدد من يتنقل المستخدم أو يرجع للتبويب (بدون مؤقّت يشتغل بالخلفية)
+  function notifRefresh(ms) {
+    if (currentAdmin && !isRep() && notifAllowed() && notifUser === currentAdmin.username && Date.now() - notifAt > ms) loadNotifications();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') notifRefresh(600000); });
   function toggleNotifPanel() {
-    const panel = document.getElementById('notifPanel');
-    const isOpen = panel.style.display !== 'none';
-    if (isOpen) { panel.style.display = 'none'; }
-    else { renderNotifPanel(); panel.style.display = ''; }
+    if (notifIsOpen()) { closeNotifPanel(); return; }
+    document.getElementById('notifWrap').classList.add('open');
+    document.body.classList.add('nf-lock');
+    document.getElementById('notifBell').setAttribute('aria-expanded', 'true');
+    renderNotifPanel();
+    document.getElementById('notifPanel').focus({ preventScroll: true });
+    notifRefresh(60000);
   }
-  const NOTIF_LEVEL = { urgent: ['bad', 'عاجل'], medium: ['warn', 'متوسط'], info: ['neutral', 'معلومة'] };
+  function closeNotifPanel(toBell) {
+    if (!notifIsOpen()) return;
+    document.getElementById('notifWrap').classList.remove('open');
+    document.body.classList.remove('nf-lock');
+    const bell = document.getElementById('notifBell');
+    bell.setAttribute('aria-expanded', 'false');
+    document.getElementById('notifPanel').innerHTML = '';
+    if (toBell) bell.focus();
+  }
+  document.addEventListener('pointerdown', function (e) { if (notifIsOpen() && !document.getElementById('notifWrap').contains(e.target)) closeNotifPanel(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && notifIsOpen()) closeNotifPanel(true); });
   // تفعيل إشعارات هذا الجهاز من الجرس (الموارد البشرية والإدارة) — المندوب يفعّلها من «حسابي»
   function notifPushRow() {
     if (!(isHR() || isManagement())) return '';
-    return '<div class="x-between" style="padding:8px 14px 10px;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--row-line);"><span class="x-row-flex" style="gap:8px;"><b style="font-size:13px;">إشعارات هذا الجهاز</b><span class="x-pill" id="accPushPill"></span></span><span class="x-row-flex" id="accPushBtns"></span></div>';
+    return '<div class="nf-foot"><span><b>إشعارات هذا الجهاز</b><span class="x-pill" id="accPushPill"></span></span><span id="accPushBtns"></span></div>';
+  }
+  function notifTarget(n) {
+    return NOTIF_TARGET.find(function (x) { return String(n.id || '').indexOf(x[0]) === 0; }) || null;
+  }
+  function notifItem(n) {
+    const t = notifTarget(n), go = t && findNavItem(t[1]) ? t : null;
+    const m = /^(.+?)(?:: | — )(.+)$/.exec(String(n.text || '')) || [null, String(n.text || ''), ''];
+    const i = notifList.indexOf(n);
+    const body = '<span class="ic ' + (NOTIF_TONE[n.level] || 'neutral') + '">' + ic(t ? t[3] : 'bell', 20) + '</span><span class="tx"><b>' + esc(m[1]) + '</b>' + (m[2] ? '<span>' + esc(m[2]) + '</span>' : '') +
+      (go ? '<span class="to">' + esc(go[2]) + ic('arrowL', 14) + '</span>' : '') + '</span>';
+    return '<div class="nf-item' + (n.read ? '' : ' new') + '" role="listitem">' +
+      (go ? '<button type="button" class="nf-go" onclick="openNotif(' + i + ')">' + body + '</button>' : '<div class="nf-go">' + body + '</div>') +
+      (n.read ? '' : '<button type="button" class="nf-ok" aria-label="تم الاطلاع" title="تم الاطلاع" onclick="acknowledgeNotif(' + i + ')">' + ic('checkBold', 18) + '</button>') + '</div>';
   }
   function renderNotifPanel() {
     const panel = document.getElementById('notifPanel');
-    if (notifList.length === 0) {
-      panel.innerHTML = notifPushRow() + '<div class="x-empty plain">' + ic('checkCircle2', 18, 'style="vertical-align:-4px;margin-left:6px;color:var(--good)"') + 'ماكو إشعارات حاليًا</div>';
-      accPushRender();
-      return;
-    }
-    panel.innerHTML = notifPushRow() + '<div class="x-between" style="padding:8px 14px 6px;"><b class="x-h2">الإشعارات</b><span class="x-small">' + notifList.length + ' إشعار</span></div>' +
-      notifList.map(function (n) {
-        const lv = NOTIF_LEVEL[n.level] || ['neutral', n.level || ''];
-        return '<div class="notif-item"><span class="ic ' + lv[0] + ' sm">' + ic(lv[0] === 'bad' ? 'warn' : (lv[0] === 'warn' ? 'bell' : 'info'), 18) + '</span>' +
-          '<div class="x-grow"><span class="x-pill ' + lv[0] + '" style="margin-bottom:4px;">' + esc(lv[1]) + '</span>' +
-          '<div style="font-size:13px;line-height:1.6;color:var(--ink-2);">' + n.text + '</div></div>' +
-          '<button type="button" class="x-btn ghost sm" onclick="acknowledgeNotif(\'' + String(n.id).replace(/'/g, "\\'") + '\')">تم الاطلاع</button></div>';
-      }).join('');
+    const fresh = notifUnread(), seen = notifList.filter(function (n) { return n.read; });
+    const old = panel.querySelector('.nf-list'), top = old ? old.scrollTop : 0;
+    let list;
+    if (notifList.length) list = fresh.map(notifItem).join('') + (seen.length ? '<div class="nf-sep">اطّلعت عليها</div>' + seen.map(notifItem).join('') : '');
+    else if (notifState === 'err') list = '<div class="nf-empty">تعذّر التحميل<button type="button" class="x-btn ghost sm" onclick="notifRetry()">إعادة المحاولة</button></div>';
+    else if (notifState !== 'ok') list = '<div class="x-loading">جارٍ التحميل...</div>';
+    else list = '<div class="nf-empty">' + ic('checkCircle2', 34, 'style="color:var(--good)"') + 'ماكو إشعارات</div>';
+    panel.innerHTML = '<div class="nf-head"><h2>الإشعارات</h2>' + (fresh.length ? '<span class="nf-n">' + fresh.length + '</span>' : '') +
+      (fresh.length > 1 ? '<button type="button" class="x-link" onclick="acknowledgeAllNotifs()">تم الاطلاع على الكل</button>' : '<span class="x-link" aria-hidden="true"></span>') +
+      '<button type="button" class="nf-x" aria-label="إغلاق" onclick="closeNotifPanel(true)">' + ic('x', 20) + '</button></div>' +
+      '<div class="nf-list" role="list">' + list + '</div>' + notifPushRow();
+    panel.querySelector('.nf-list').scrollTop = top;
     accPushRender();
   }
-  function acknowledgeNotif(id) {
-    const body = new FormData();
-    body.append('action', 'acknowledgeNotification');
-    body.append('username', (currentAdmin && currentAdmin.username) || '');
-    body.append('password', (currentAdmin && currentAdmin.pass) || '');
-    body.append('id', id);
-    fetchWithTimeout(WEB_APP_URL, { method: 'POST', body: body })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        if (data.result === 'success') {
-          notifList = notifList.filter(function (n) { return n.id !== id; });
-          renderNotifPanel();
-          setNotifBadge(notifList.length);
-          refreshDashAlertBox();
-        }
-      })
-      .catch(function () {});
+  function notifRetry() { notifState = ''; renderNotifPanel(); loadNotifications(); }
+  function openNotif(i) {
+    const n = notifList[i], t = n && notifTarget(n);
+    if (!t) return;
+    closeNotifPanel();
+    notifMarkRead([n]);
+    navTo(t[1]);
+  }
+  function acknowledgeNotif(i) { if (notifList[i]) { notifMarkRead([notifList[i]]); document.getElementById('notifPanel').focus({ preventScroll: true }); } }
+  function acknowledgeAllNotifs() { notifMarkRead(notifUnread()); document.getElementById('notifPanel').focus({ preventScroll: true }); }
+  function notifMarkRead(items) {
+    const user = currentAdmin.username;
+    items = items.filter(function (n) { return !n.read; });
+    items.forEach(function (n) {
+      n.read = true; notifRead[n.id] = 1;
+      const body = new FormData();
+      body.append('action', 'acknowledgeNotification');
+      body.append('username', user);
+      body.append('password', currentAdmin.pass || '');
+      body.append('id', n.id);
+      fetchWithTimeout(WEB_APP_URL, { method: 'POST', body: body })
+        .then(function (res) { return res.json(); })
+        .then(function (d) { if (d.result !== 'success') throw new Error('bad'); })
+        .catch(function () {
+          if (notifUser !== user) return;
+          delete notifRead[n.id];
+          notifList.forEach(function (x) { if (x.id === n.id) x.read = false; });
+          notifPaint();
+        });
+    });
+    notifPaint();
   }
 
   // ═════════════ خط السير ═════════════
@@ -6885,10 +6980,8 @@
         return '<div class="x-between" style="padding:8px 10px;border:1px solid var(--line-3);border-radius:12px;"><span style="font-size:13px;font-weight:700;">' + x[1] + '</span>' +
           '<button type="button" class="x-switch" role="switch" aria-checked="' + on + '" aria-label="' + x[1] + '" onclick="toggleDashWidget(\'' + x[0] + '\', this)"></button></div>';
       }).join('') + '</div></div>' +
-      '<div id="dashAlertBox"></div>' +
       '<div id="dashDataArea" class="x-stack">' + dashSkeleton() + '</div>' +
       '<button type="button" class="x-btn ghost phone-only" onclick="toggleDashCustomize()">' + ic('sliders', 18) + 'تخصيص اللوحة</button>';
-    refreshDashAlertBox();
     loadDashData();
   }
   function dashSkeleton() {
@@ -6925,20 +7018,6 @@
     dashHeader();
     loadDashData();
   }
-  const NOTIF_TARGET = [['dev_off_', 'p-attBoard', 'الحضور'], ['priority_high_', 'p-neglected', 'عرض النقاط'], ['route_missing_', 'p-routePlan', 'تحديد خط السير'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج']];
-  function refreshDashAlertBox() {
-    const box = document.getElementById('dashAlertBox');
-    if (!box) return;
-    if (!(notifList && notifList.length && (canPlan() || isManagement() || isMarketingManager()))) { box.innerHTML = ''; return; }
-    const n = notifList[0];
-    const t = NOTIF_TARGET.find(function (x) { return String(n.id || '').indexOf(x[0]) === 0; });
-    const extra = notifList.length > 1 ? ' <small style="display:inline;font-weight:500;">+ ' + (notifList.length - 1) + ' تنبيه ثاني</small>' : '';
-    const detail = String(n.id || '').indexOf('priority_high_') === 0 ? ' <small class="desk-only" style="display:inline;font-weight:500;opacity:.85;">— عندها مخزون وما انزارت من مدة</small>' : '';
-    const link = (t && findNavItem(t[1])) ? '<button type="button" class="lnk" onclick="navTo(\'' + t[1] + '\')">' + t[2] + ic('arrowL', 16) + '</button>' :
-      '<button type="button" class="lnk" onclick="toggleNotifPanel()">عرض' + ic('arrowL', 16) + '</button>';
-    box.innerHTML = '<div class="x-alert ' + (n.level === 'urgent' ? 'bad' : 'warn') + '" role="alert"><span class="ic">' + ic('warn', 18) + '</span>' +
-      '<span class="x-grow">' + n.text + detail + extra + '</span>' + link + '</div>';
-  }
   function loadDashData() {
     const area = document.getElementById('dashDataArea');
     if (!area) return;
@@ -6972,7 +7051,6 @@
   function renderDashDataArea(d) {
     const area = document.getElementById('dashDataArea');
     if (!area) return;
-    refreshDashAlertBox();
     if (dbv2Chart) { dbv2Chart.destroy(); dbv2Chart = null; }
     if (dbv2StatusChart) { dbv2StatusChart.destroy(); dbv2StatusChart = null; }
     if (!d) return;
