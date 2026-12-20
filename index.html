@@ -1735,7 +1735,6 @@
             <button type="button" class="rep-tile" onclick="openRepPanel('due')"><span class="ic bad"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 21s7-6.5 7-11.5A7 7 0 105 9.5C5 14.5 12 21 12 21z" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.3" stroke-width="1.7"/></svg></span><span class="tt"><b>زبائن يجب زيارتهم</b><span>حسب الموعد أو أيام الغياب</span></span></button>
             <button type="button" class="rep-tile" onclick="openNewPointForm()"><span class="ic good"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v10h16V10M4 10h16" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 13v4M10 15h4" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tt"><b>رفع نقطة جديدة</b><span>إضافة متجر للنظام</span></span></button>
             <button type="button" class="rep-tile" onclick="openRepPanel('leave')"><span class="ic warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" stroke-width="1.8"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tt"><b>طلب إجازة</b><span>أرسل طلبك وتابع حالته</span></span></button>
-            <button type="button" class="rep-tile" style="grid-column:1/-1;flex-direction:row;align-items:center;" onclick="openRepPanel('files')"><span class="ic pine"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3.5 7.5a2 2 0 012-2h4l2 2.2h7a2 2 0 012 2V17a2 2 0 01-2 2h-13a2 2 0 01-2-2V7.5z" stroke-width="1.8" stroke-linejoin="round"></path></svg></span><span class="tt"><b>ملفات الشركة</b></span></button>
           </div>
         </div>
 
@@ -2321,7 +2320,7 @@
     if (isRep()) {
       const sp = takeBootPage(), at = sp ? sp.id : '';
       if (at === 'rep:route') goToRouteView();
-      else if (/^rep:(leave|account|due|files)$/.test(at)) openRepPanel(at.slice(4));
+      else if (/^rep:(leave|account|due)$/.test(at)) openRepPanel(at.slice(4));
       else showRepHome();
     } else {
       openAdminPanel();
@@ -2538,6 +2537,8 @@
     return String(currentAdmin.role || '').trim() === 'موارد بشرية';
   }
   function canDecideLeaves() { return canPlan() || isHR(); }
+  // ملفات الشركة: الموارد البشرية والإدارة والمالك بس
+  function canSeeFiles() { return isHR() || isManagement() || isOwner(); }
 
   // Field-work screens (route + new-point submission): reps + supervisor/management only
   function canDoFieldWork() {
@@ -4689,7 +4690,7 @@
         (!isHR() && !isManagement() && !isRep() && !isAccountant() && window._recMine > 0) && { id: 'p-myInterviews', label: 'مقابلاتي', fn: hrPage('buildMyInterviews') }
       ] },
       { id: 'files', label: 'الملفات', icon: 'folder', items: [
-        (isHR() || isManagement()) && { id: 'p-files', label: 'ملفات الشركة', fn: filesPage }
+        canSeeFiles() && { id: 'p-files', label: 'ملفات الشركة', fn: filesPage }
       ] },
       { id: 'drivers', label: 'السائقين', icon: 'truck', items: [
         canPlan() && { id: 'p-truckAssign', label: 'تخصيص السيارات', fn: buildTruckAssignPanel },
@@ -5030,7 +5031,6 @@
     if (which === 'leave') { buildLeaveRequestPanel(); }
     else if (which === 'account') { buildAccountPanel(); }
     else if (which === 'due') { buildDueCustomersPanel(); }
-    else if (which === 'files') { filesPage(); }
     showView('admin');
     highlightNav('admin');
     savePage('rep:' + which);
@@ -5502,6 +5502,7 @@
     return filesJsPromise;
   }
   function filesPage() {
+    if (!canSeeFiles()) { notAllowedPanel('هذه الصفحة غير متاحة لحسابك'); return; }
     const c = document.getElementById('adminContent');
     c.innerHTML = '<div class="x-loading">جارٍ التحميل...</div>';
     loadFilesJs().then(function () { window.buildFilesPage(); }).catch(function () {
