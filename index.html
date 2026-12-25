@@ -2579,6 +2579,8 @@
   function canDecideLeaves() { return canPlan() || isHR(); }
   // ملفات الشركة: الموارد البشرية والإدارة والمالك بس
   function canSeeFiles() { return isHR() || isManagement() || isOwner(); }
+  // الرواتب: الإدارة والمالك، والموارد البشرية اللي سمحت إلهم الإدارة (السيرفر يفحصها بكل طلب)
+  function canSeePay() { return isManagement() || isOwner() || (isHR() && payAllowed()); }
 
   // Field-work screens (route + new-point submission): reps + supervisor/management only
   function canDoFieldWork() {
@@ -4722,6 +4724,8 @@
         (isHR() || isManagement()) && { id: 'p-attBoard', label: 'الحضور', fn: hrPage('buildAttBoard') },
         (isHR() || isManagement()) && { id: 'p-attPunches', label: 'البصمات', fn: hrPage('buildAttPunches') },
         (isHR() || isManagement()) && { id: 'p-attMonth', label: 'ملخص الشهر', fn: hrPage('buildAttMonth') },
+        canSeePay() && { id: 'p-pay', label: 'كشف الرواتب', fn: payPage('buildPaySheet') },
+        canSeePay() && { id: 'p-payDash', label: 'لوحة الرواتب', fn: payPage('buildPayDash') },
         (isHR() || isManagement()) && { id: 'p-employees', label: 'الموظفين', fn: hrPage('buildEmployees') },
         (isHR() || isManagement()) && { id: 'p-recruit', label: 'التوظيف', fn: hrPage('buildRecruit') },
         (isHR() || isManagement()) && { id: 'p-attSettings', label: 'إعدادات الدوام', fn: hrPage('buildAttSettings') },
@@ -5500,7 +5504,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '69';
+  const HR_JS_VER = '73';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -5522,6 +5526,44 @@
         c.innerHTML = '<div class="x-alert bad">تعذّر التحميل <button type="button" class="x-link" onclick="navTo(window._activeSideId)">إعادة المحاولة</button></div>';
       });
     };
+  }
+
+  // الرواتب — ملف منفصل ينزل بس لمن يفتحها المسموح إله
+  const PAY_JS_VER = '73';
+  let payJsPromise = null;
+  function loadPayJs() {
+    if (!payJsPromise) {
+      payJsPromise = loadHrJs().then(function () {
+        return new Promise(function (resolve, reject) {
+          const s = document.createElement('script');
+          s.src = 'pay.js?v=' + PAY_JS_VER;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }).catch(function (e) { payJsPromise = null; throw e; });
+    }
+    return payJsPromise;
+  }
+  function payPage(fnName) {
+    return function () {
+      const c = document.getElementById('adminContent');
+      c.innerHTML = '<div class="x-loading">جارٍ التحميل...</div>';
+      loadPayJs().then(function () { window[fnName](); }).catch(function () {
+        c.innerHTML = '<div class="x-alert bad">تعذّر التحميل <button type="button" class="x-link" onclick="navTo(window._activeSideId)">إعادة المحاولة</button></div>';
+      });
+    };
+  }
+  // صلاحية الرواتب لحساب الموارد البشرية: تنسأل من السيرفر عند الدخول، وآخر جواب محفوظ حتى القائمة تطلع فوراً
+  function payAllowed() { try { return localStorage.getItem('ifco:pay:' + currentAdmin.username) === '1'; } catch (e) { return false; } }
+  function payCheckMine() {
+    if (!currentAdmin || !isHR()) return;
+    const u = currentAdmin.username, was = payAllowed();
+    attGet('payAccess').then(function (d) {
+      if (!d || d.result !== 'success' || !currentAdmin || currentAdmin.username !== u) return;
+      try { if (d.access) localStorage.setItem('ifco:pay:' + u, '1'); else localStorage.removeItem('ifco:pay:' + u); } catch (e) {}
+      if (payAllowed() !== was) buildSidebarMenu();
+    }).catch(function () {});
   }
 
   // ملفات الشركة — ملف منفصل ينزل بس لمن يفتح الصفحة
@@ -5555,6 +5597,7 @@
     document.getElementById('notifWrap').style.display = notifAllowed() ? '' : 'none';
     if (notifAllowed()) loadNotifications();
     recCheckMine();
+    payCheckMine();
     const sp = takeBootPage();
     if (sp && sp.id.indexOf('rep:') !== 0 && findNavItem(sp.id)) { __bootPage = sp; navTo(sp.id); return; }
     navTo(homeNavId());
@@ -5588,7 +5631,7 @@
 
   // ── الإشعارات ── (كل التنبيهات بالجرس بس؛ المقروء ينحسب لكل حساب وحده)
   // بداية رقم الإشعار → الصفحة، اسم الرابط، الأيقونة
-  const NOTIF_TARGET = [['dev_off_', 'p-attBoard', 'الحضور', 'warn'], ['priority_high_', 'p-neglected', 'عرض النقاط', 'pin'], ['route_missing_', 'p-routePlan', 'تحديد خط السير', 'route'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم', 'user'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج', 'megaphone'], ['backup_stale_', 'p-settings', 'الإعدادات', 'refresh']];
+  const NOTIF_TARGET = [['dev_off_', 'p-attBoard', 'الحضور', 'warn'], ['att_noout_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['att_never_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['pay_', 'p-pay', 'كشف الرواتب', 'clipboard'], ['priority_high_', 'p-neglected', 'عرض النقاط', 'pin'], ['route_missing_', 'p-routePlan', 'تحديد خط السير', 'route'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم', 'user'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج', 'megaphone'], ['backup_stale_', 'p-settings', 'الإعدادات', 'refresh']];
   const NOTIF_TONE = { urgent: 'bad', medium: 'warn' };
   let notifAt = 0, notifUser = '', notifState = '', notifRead = {};
   function notifAllowed() { return canPlan() || isMarketingManager() || isHR(); }
