@@ -2248,27 +2248,15 @@
       if (am.open === u) renderAttMonth();
     }).catch(function () { am.detail[u] = null; if (am.open === u) renderAttMonth(); });
   };
-  // تقرير الحضور للحسابات: ملف Excel حقيقي، صف لكل موظف + المجموع
+  // تقرير الشهر (Excel): الحضور والدخول والخروج والخلل — ومعها الرواتب للمسموح إلهم. الملف ينبني بـ pay.js
   window.amExport = function () {
-    if (!am.rows.length) return;
-    const hrs = function (m) { return Math.round((m || 0) / 6) / 10; };
-    const lv = function (r, k) { return (r.leaves && r.leaves[k]) || 0; };
-    const head = ['الموظف', 'القسم', 'المسمى الوظيفي', 'نوع الدوام', 'تاريخ التعيين', 'أيام الدوام', 'أيام الحضور', 'دوام بالعطلة (يوم)', 'عطل رسمية (يوم)', 'غياب', 'إجازة', 'إجازة بدون راتب', 'مرضية', 'غياب بدون عذر', 'إجازات أخرى', 'إجازات زمنية (ساعة)',
-      'أيام التأخير', 'دقائق التأخير', 'أيام الانصراف المبكر', 'دقائق الانصراف المبكر', 'ساعات العمل', 'ساعات إضافية', 'ساعات إضافية بالعطلة', 'أيام بيها ملاحظات', 'اسم المستخدم'];
-    const widths = [24, 16, 18, 11, 13, 10, 10, 11, 11, 9, 9, 12, 9, 11, 10, 12, 10, 11, 12, 13, 11, 11, 12, 11, 15];
-    const rows = am.rows.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); }).map(function (r) {
-      return [r.name, r.dept || '', r.title || '', ROLE_KIND[r.kind] || '', r.hire || '', r.workDays || 0, r.present || 0, r.offWork || 0, r.holidays || 0, r.absent || 0,
-        lv(r, 'leave'), lv(r, 'nopay'), lv(r, 'sick'), lv(r, 'unpaid'), lv(r, 'other'), hrs(r.hourLeaveMin), r.lateDays || 0, r.lateMin || 0, r.earlyDays || 0, r.earlyMin || 0,
-        hrs(r.workMin), hrs(r.otMin), hrs(r.offMin), r.flagged || 0, r.username];
-    });
-    const total = head.map(function (h, i) {
-      if (i === 0) return 'المجموع';
-      if (i < 6 || i === 8 || i > 23) return '';
-      return Math.round(rows.reduce(function (s, r) { return s + r[i]; }, 0) * 10) / 10;
-    });
-    const today = getTodayDateStr();
-    const title = 'تقرير الحضور · ' + monthLabel(am.month) + (am.month === today.slice(0, 7) ? ' · لغاية ' + parseInt(today.slice(8), 10) + ' ' + AR_MONTHS[parseInt(today.slice(5, 7), 10) - 1] : '');
-    xlsxDownload('تقرير_الحضور_' + am.month + '.xlsx', 'الحضور ' + am.month, title, head, rows, total, widths);
+    const b = document.getElementById('amExport');
+    if (!am.rows.length || b.disabled) return;
+    const old = b.innerHTML;
+    b.disabled = true; b.innerHTML = '<span class="x-spinner"></span>';
+    loadPayJs().then(function () { return window.payReport(am.month); })
+      .catch(function (e) { showToast(e && e.message && e.message !== 'Failed to fetch' ? e.message : 'تعذّر الاتصال بالخادم', 'error'); })
+      .then(function () { b.disabled = false; b.innerHTML = old; });
   };
 
   // ── ملف Excel (.xlsx) بدون مكتبات: ورقة وحدة من اليمين لليسار ──
@@ -3263,6 +3251,10 @@
     }],
     devOffline: ['hr', function (d) { return { t: 'انقطع الاتصال: ' + d.name, s: ['آخر اتصال ' + d.since, d.sent + ' إشعار'], tone: 'bad' }; }],
     devOnline: ['hr', function (d) { return { t: 'رجع الاتصال: ' + d.name, s: ['كان مقطوع من ' + d.since, d.sent + ' إشعار'] }; }],
+    paySave: ['hr', function (d) { return { t: 'عدّل راتب ' + alNm(d.target), s: [d.month, alList(d.chg)] }; }],
+    payDecide: ['hr', function (d) { return { t: (d.v === '1' ? 'خصم ' : d.v === '0' ? 'سمح بـ' : 'ألغى قرار ') + (d.kind === 'early' ? 'الانصراف المبكر' : 'التأخير') + ' لـ ' + alNm(d.target), s: [(d.dates || []).map(alD).join('، ')], tone: d.v === '1' ? 'bad' : '' }; }],
+    payLock: ['hr', function (d) { return { t: (d.op === 'open' ? 'فتح رواتب ' : 'اعتمد رواتب ') + d.month, tone: d.op === 'open' ? 'bad' : '' }; }],
+    payAccess: ['hr', function (d) { return { t: (d.on ? 'سمح بالرواتب لـ ' : 'منع الرواتب عن ') + alNm(d.target), tone: d.on ? '' : 'bad' }; }],
     empPhoto: ['hr', function (d) { return { t: (d.op === 'del' ? 'حذف صورة ' : 'غيّر صورة ') + (d.name || alNm(d.target)), tone: d.op === 'del' ? 'bad' : '' }; }],
     attHourly: ['hr', function (d) { return { t: 'حسب زمنية لـ ' + (d.name || alNm(d.target)), s: [alD(d.date), (d.side === 'out' ? 'خروج مبكر ' : 'تأخير ') + d.from + '–' + d.to, d.min + ' دقيقة', 'الرصيد ' + Math.round(d.used) + '/' + d.limit + ' دقيقة'] }; }],
     attAddLeave: ['hr', function (d) { return { t: 'سجّل ' + d.type + ' لـ ' + alNm(d.target), s: [alRange(d.from, d.to), d.duration] }; }],
@@ -3705,4 +3697,6 @@
     });
     xlsxDownload('استيراد_زبائن_' + getTodayDateStr() + '.xlsx', 'الفحص', 'فحص ملف ' + ci.file, ['السطر', 'الحالة', 'اسم نقطة البيع', 'المنطقة', 'رقم الهاتف', 'المندوب المسؤول', 'خط العرض', 'خط الطول', 'الملاحظات'], rows, null, [8, 14, 26, 16, 14, 22, 12, 12, 60]);
   };
+  // أدوات مشتركة لـ pay.js
+  window.HRX = { hrGet: hrGet, avHtml: avHtml, errText: errText, monthNav: monthNav, shiftMonth: shiftMonth, monthLabel: monthLabel, fmtMin: fmtMin, DAY_ST: DAY_ST, xlZip: xlZip, xlCol: xlCol, xlEsc: xlEsc };
 })();
