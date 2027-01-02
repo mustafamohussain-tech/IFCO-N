@@ -1178,7 +1178,7 @@
   .lv-del { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .lv-del b { font-size: 13.5px; }
   .lv-ev[data-k] { cursor: pointer; }
-  @media (min-width: 1024px) { .lv-today { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .lv-today-item { border: 1px solid var(--line-3); border-radius: 14px; padding: 12px; flex-direction: column; align-items: flex-start; } }
+  @media (min-width: 1024px) { .lv-today { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .lv-today-item { border: 1px solid var(--line-3); border-radius: 14px; padding: 12px; flex-direction: column; align-items: flex-start; justify-content: flex-start; } }
 
   /* الإدارة: المندوبين */
   @media (min-width: 1024px) { .users-cols { grid-template-columns: minmax(0, 1fr) 360px; } }
@@ -1824,11 +1824,9 @@
                 <select id="routeRep" class="x-select">
                   <option value="" disabled selected>اختر المندوب</option>
                   <option value="عبدالرحمن حقي إسماعيل">عبدالرحمن حقي إسماعيل</option>
-                  <option value="فراس عبدالرضا عودة">فراس عبدالرضا عودة</option>
-                  <option value="حسين حيدر صالح">حسين حيدر صالح</option>
                   <option value="كرار نارس جاسم">كرار نارس جاسم</option>
                   <option value="صالح قصي محمد">صالح قصي محمد</option>
-                  <option value="حيدر محمد عبد">حيدر محمد عبد</option>
+                  <option value="قاسم عبد تايه حلو">قاسم عبد تايه حلو</option>
                 </select>
               </div>
               <div class="x-field">
@@ -1936,11 +1934,9 @@
                 <select id="rep" class="x-select" name="المندوب" required>
                   <option value="" disabled selected>اختر المندوب</option>
                   <option value="عبدالرحمن حقي إسماعيل">عبدالرحمن حقي إسماعيل</option>
-                  <option value="فراس عبدالرضا عودة">فراس عبدالرضا عودة</option>
-                  <option value="حسين حيدر صالح">حسين حيدر صالح</option>
                   <option value="كرار نارس جاسم">كرار نارس جاسم</option>
                   <option value="صالح قصي محمد">صالح قصي محمد</option>
-                  <option value="حيدر محمد عبد">حيدر محمد عبد</option>
+                  <option value="قاسم عبد تايه حلو">قاسم عبد تايه حلو</option>
                 </select>
               </div>
             </section>
@@ -3666,10 +3662,25 @@
   // نفسه. الحين قيمة ابتدائية احتياطية بس (لو ما وصل رد السيرفر بعد)،
   // وrefreshRepNames() تجيب القائمة الحقيقية من جدول Users فور تسجيل الدخول.
   let REP_NAMES = [
-    'عبدالرحمن حقي إسماعيل', 'فراس عبدالرضا عودة', 'حسين حيدر صالح',
-    'كرار نارس جاسم', 'صالح قصي محمد', 'حيدر محمد عبد'
+    'عبدالرحمن حقي إسماعيل', 'كرار نارس جاسم', 'صالح قصي محمد', 'قاسم عبد تايه حلو'
   ];
-  let repAccounts = []; // [{username, name, disabled}] — من آخر getReps ناجح
+  let REP_FORMER = []; // تركوا العمل أو حسابهم معطّل — للتقارير القديمة ونقل الزبائن بس
+  let PROMOTER_NAMES = [];
+  let repAccounts = []; // [{username, name, disabled, left, gone}] — من آخر getReps ناجح
+  function setRepLists(data) {
+    repAccounts = data.reps;
+    const names = function (f) { return data.reps.filter(f).map(function (r) { return r.name; }).filter(Boolean); };
+    REP_NAMES = names(function (r) { return !r.disabled && !r.gone; });
+    REP_FORMER = names(function (r) { return r.disabled || r.gone; });
+    PROMOTER_NAMES = data.promoters || [];
+    rebuildStaticRepSelect('routeRep');
+    rebuildStaticRepSelect('rep');
+    rebuildStaticRepSelect('filterByRepSelect', true);
+    promFillSelect();
+  }
+  function repFormerOpts() {
+    return REP_FORMER.length ? '<optgroup label="مندوبين سابقين">' + REP_FORMER.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</optgroup>' : '';
+  }
 
   // تصحيح: قائمة REP_NAMES تتحدّث، بس اثنين قائمتين ثابتتين بالـ HTML نفسه
   // (routeRep بشاشة "خط السير"، وrep بفورم تسجيل الزيارة) كانوا ما ينحدّثون
@@ -3687,8 +3698,9 @@
     REP_NAMES.forEach(function (name) {
       html += '<option value="' + esc(name) + '">' + esc(name) + '</option>';
     });
+    if (allowEmpty) html += repFormerOpts();
     sel.innerHTML = html;
-    if (currentVal && REP_NAMES.indexOf(currentVal) !== -1) sel.value = currentVal;
+    if (currentVal && (REP_NAMES.indexOf(currentVal) !== -1 || (allowEmpty && REP_FORMER.indexOf(currentVal) !== -1))) sel.value = currentVal;
   }
 
   function refreshRepNames() {
@@ -3697,11 +3709,7 @@
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.result !== 'success' || !data.reps) return;
-        repAccounts = data.reps;
-        REP_NAMES = data.reps.filter(function (r) { return !r.disabled; }).map(function (r) { return r.name; });
-        rebuildStaticRepSelect('routeRep');
-        rebuildStaticRepSelect('rep');
-        rebuildStaticRepSelect('filterByRepSelect', true);
+        setRepLists(data);
         if (document.getElementById('reReps')) reRenderReps();
       })
       .catch(function () { /* نضل على القائمة الاحتياطية لو فشل الطلب */ });
@@ -5573,7 +5581,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '76';
+  const HR_JS_VER = '77';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -7719,7 +7727,7 @@
       '<div class="x-field"><label for="negDays">مهملة إذا ما انزارت من</label><div class="x-row-flex" style="flex-wrap:nowrap;gap:8px;"><input type="number" id="negDays" class="x-input sm" value="30" min="1" inputmode="numeric" style="width:84px;"><span class="x-small">يوم</span></div></div>' +
       '<div class="x-field" style="flex:1 1 200px;"><label for="negArea">المنطقة</label><input type="search" id="negArea" class="x-input sm" list="negAreaList" placeholder="كل المناطق"><datalist id="negAreaList"></datalist></div>' +
       '<div class="x-field" style="flex:1 1 200px;"><label for="negRepFilter">المندوب</label><select id="negRepFilter" class="x-select sm"><option value="">كل المندوبين</option>' +
-      REP_NAMES.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>' +
+      REP_NAMES.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + repFormerOpts() + '</select></div>' +
       '<button type="button" class="x-btn" style="height:42px;" onclick="loadNeglectedPoints()">عرض النقاط</button></div>' +
       '<div id="negGroups" class="neg-groups"></div>' +
       '<div class="geo-status" id="negStatus"></div>' +
@@ -7844,7 +7852,7 @@
   // ═════════════ سجل الزيارات (VisitsLog) ═════════════
   let currentVisitTypeFilter = '';
   function repOptionsHtml(emptyLabel) {
-    return '<option value="">' + (emptyLabel || 'كل المندوبين') + '</option>' + REP_NAMES.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
+    return '<option value="">' + (emptyLabel || 'كل المندوبين') + '</option>' + REP_NAMES.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + repFormerOpts();
   }
   function areaDatalist(id) {
     // setTimeout: لو المناطق محفوظة، الـcallback يرجع فورًا قبل ما الـdatalist ينضاف للصفحة
@@ -9998,11 +10006,11 @@
     setPage('زبائن يجب زيارتهم', 'جارٍ التحميل...');
     const repOpts = REP_NAMES.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('');
     content.innerHTML =
-      (overview ? '<div class="x-field"><label for="dueRepFilter">المندوب</label><select id="dueRepFilter" class="x-select" onchange="loadDueCustomers()"><option value="">كل المندوبين</option>' + repOpts + '</select></div>' : '') +
+      (overview ? '<div class="x-field"><label for="dueRepFilter">المندوب</label><select id="dueRepFilter" class="x-select" onchange="loadDueCustomers()"><option value="">كل المندوبين</option>' + repOpts + repFormerOpts() + '</select></div>' : '') +
       '<div class="x-seg full" id="dueTabs" role="tablist"></div>' +
       '<div class="geo-status" id="dueStatus"></div><div id="dueList" class="x-stack" style="gap:10px;"></div>' +
       (isManagement() ? '<section class="x-card"><h2 class="x-h2">نقل كل زبائن مندوب لمندوب آخر</h2><div class="x-grid x-g2" style="gap:10px;">' +
-        '<div class="x-field"><label for="transferFromRep">من</label><select id="transferFromRep" class="x-select"><option value="" disabled selected>اختر المندوب</option>' + repOpts + '</select></div>' +
+        '<div class="x-field"><label for="transferFromRep">من</label><select id="transferFromRep" class="x-select"><option value="" disabled selected>اختر المندوب</option>' + repOpts + repFormerOpts() + '</select></div>' +
         '<div class="x-field"><label for="transferToRep">إلى</label><select id="transferToRep" class="x-select"><option value="" disabled selected>اختر المندوب</option>' + repOpts + '</select></div></div>' +
         '<button type="button" class="x-btn ghost" onclick="bulkReassignCustomers()">نقل كل الزبائن</button><div class="msg success" id="transferMsg" style="margin:0;"></div></section>' : '');
     loadDueCustomers();
@@ -10114,9 +10122,13 @@
       attGet('empList').then(function (d) {
         const sel = document.getElementById('leaveRep');
         if (!sel || d.result !== 'success') return;
-        sel.innerHTML = '<option value="" disabled selected>اختر الموظف</option>' + (d.rows || []).filter(function (r) { return r.tracked && !r.disabled; })
-          .sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); })
-          .map(function (r) { return '<option value="' + esc(r.username) + '">' + esc(r.name) + '</option>'; }).join('');
+        const td = getTodayDateStr(), gone = function (r) { return !!r.left && r.left < td; };
+        const opts = function (f) {
+          return (d.rows || []).filter(function (r) { return r.tracked && !r.disabled && f(r); }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); })
+            .map(function (r) { return '<option value="' + esc(r.username) + '">' + esc(r.name) + '</option>'; }).join('');
+        };
+        const old = opts(gone);
+        sel.innerHTML = '<option value="" disabled selected>اختر الموظف</option>' + opts(function (r) { return !gone(r); }) + (old ? '<optgroup label="تركوا العمل">' + old + '</optgroup>' : '');
       }).catch(function () {});
     }
     if (canDecideLeaves()) loadPendingLeaveRequests();
@@ -10514,7 +10526,7 @@
           (l ? '<span class="x-pill warn">' + esc(l.type || 'إجازة') + '</span>' : '') +
           (r.areas || []).map(function (a) { return '<span class="x-pill">' + esc(a) + '</span>'; }).join('') + '</div></div>';
       }).join('');
-      REP_NAMES.forEach(function (n) {
+      (data.none || REP_NAMES).forEach(function (n) {
         if (known[n]) return;
         const l = leaveBy[n];
         html += '<div class="lv-today-item"><b>' + esc(n) + '</b><div class="x-chips wrap" style="gap:6px;">' +
@@ -10556,10 +10568,7 @@
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.result !== 'success') { list.innerHTML = '<div class="x-alert bad" style="margin:12px;">تعذّر تحميل قائمة المندوبين</div>'; return; }
-        repAccounts = data.reps;
-        REP_NAMES = data.reps.filter(function (r) { return !r.disabled; }).map(function (r) { return r.name; });
-        rebuildStaticRepSelect('routeRep');
-        rebuildStaticRepSelect('rep');
+        setRepLists(data);
         renderRepManagementList();
       })
       .catch(function () { list.innerHTML = '<div class="x-alert bad" style="margin:12px;">تعذّر الاتصال بالخادم</div>'; });
@@ -10586,7 +10595,8 @@
       const u = String(r.username).replace(/[^a-zA-Z0-9_.@-]/g, '');
       return '<div class="users-item"><div class="users-row' + (r.disabled ? ' off' : '') + '">' +
         '<div class="x-row-flex" style="flex-wrap:nowrap;gap:12px;min-width:0;"><span class="x-av' + (r.disabled ? ' soft' : '') + '">' + esc(initialOf(r.name)) + '</span>' +
-        '<div style="display:flex;flex-direction:column;min-width:0;"><b class="ell" style="font-size:14px;">' + esc(r.name) + '</b><span class="x-small" style="direction:ltr;text-align:right;">' + esc(r.username) + '</span></div></div>' +
+        '<div style="display:flex;flex-direction:column;min-width:0;"><b class="ell" style="font-size:14px;">' + esc(r.name) + '</b><span class="x-small" style="direction:ltr;text-align:right;">' + esc(r.username) + '</span>' +
+        (r.left ? '<span style="align-self:flex-start;margin-top:4px;" class="x-pill ' + (r.gone ? 'bad' : 'warn') + '">' + (r.gone ? 'ترك العمل ' : 'آخر يوم ') + esc(arDate(r.left, false)) + '</span>' : '') + '</div></div>' +
         '<div class="users-cell"><button type="button" class="x-switch pine" role="switch" aria-checked="' + auto + '" aria-label="خط سير تلقائي لـ' + esc(r.name) + '" onclick="toggleRepRouteMode(\'' + u + '\', ' + !auto + ', this)"></button>' +
         '<span style="display:flex;flex-direction:column;"><b style="font-size:13px;color:' + (auto ? 'var(--pine-ink)' : 'var(--ink-2)') + ';">' + (auto ? 'تلقائي' : 'مخطط يدويًا') + '</b></span></div>' +
         '<div class="users-cell"><button type="button" class="x-switch" role="switch" aria-checked="' + !r.disabled + '" aria-label="حساب ' + esc(r.name) + ' فعّال" onclick="askToggleRep(\'' + u + '\', ' + !r.disabled + ')"></button>' +
@@ -11351,7 +11361,15 @@
   }
 
   // ═════════════ التسويق: خط سير المروّج (PromoterPlan) ═════════════
-  const PROMOTER_NAMES = ['محمود'];
+  function promFillSelect() {
+    const sel = document.getElementById('promRouteProm');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="" disabled selected>' + (PROMOTER_NAMES.length ? 'اختر المروّج' : 'ما أكو مروّج فعّال') + '</option>' +
+      PROMOTER_NAMES.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    if (PROMOTER_NAMES.indexOf(cur) !== -1) sel.value = cur; else if (PROMOTER_NAMES.length === 1) sel.value = PROMOTER_NAMES[0];
+    if (sel.value !== cur) renderPromRoute();
+  }
   let promoterSelectedPoints = {};
   let promOrder = [];
   let promPoints = [];
@@ -11363,8 +11381,7 @@
     content.innerHTML =
       '<div class="x-cols x-cols-3 pp-cols">' +
       '<section class="x-card" aria-label="الإعدادات">' +
-      '<div class="x-field"><label for="promRouteProm">المروّج</label><select id="promRouteProm" class="x-select" onchange="renderPromRoute()"><option value="" disabled selected>اختر المروّج</option>' +
-      PROMOTER_NAMES.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="x-field"><label for="promRouteProm">المروّج</label><select id="promRouteProm" class="x-select" onchange="renderPromRoute()"></select></div>' +
       '<div class="x-field"><label for="promRouteDate">اليوم</label><input type="date" id="promRouteDate" class="x-input" onchange="renderPromRoute()"></div>' +
       '<div class="x-field"><label for="promRouteArea">المنطقة <span class="opt">(اختياري)</span></label><input type="search" id="promRouteArea" class="x-input" list="promAreaList" placeholder="كل المناطق" onchange="loadPromoterCandidates()">' + areaDatalist('promAreaList') + '</div>' +
       '</section>' +
@@ -11375,7 +11392,7 @@
       '<button type="button" class="x-btn lg block" id="savePromRouteBtn" onclick="savePromoterRoute()" disabled>حفظ خط سير المروّج</button></div></section></div>';
     const d = new Date(); d.setDate(d.getDate() + 1);
     document.getElementById('promRouteDate').value = ymdOf(d);
-    if (PROMOTER_NAMES.length === 1) document.getElementById('promRouteProm').value = PROMOTER_NAMES[0];
+    promFillSelect();
     loadPromoterCandidates();
     renderPromRoute();
   }
