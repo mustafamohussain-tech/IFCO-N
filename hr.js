@@ -153,6 +153,31 @@
     '.am-tr.th{padding:10px 20px;font-size:12px;font-weight:700;color:var(--muted-2);border-bottom:1px solid var(--line-3)}',
     '.am-tr .x-av{width:40px;height:40px;font-size:16px}',
     '.am-stats{display:contents}',
+    '.og-card{padding:0;overflow:hidden}.og-wrap{overflow-x:auto;padding:22px 16px 24px}.og,.og ul{list-style:none;margin:0;padding:0}',
+    '.og{display:flex;justify-content:center;gap:28px;width:max-content;min-width:100%}.og>li{display:flex;flex-direction:column;align-items:center}',
+    '.og-n{position:relative;display:flex;align-items:center;gap:8px;width:152px;min-height:52px;padding:7px 8px;border:1px solid var(--line);border-radius:14px;background:#fff;font:inherit;color:inherit;text-align:right;cursor:pointer;transition:border-color .15s,box-shadow .15s}',
+    '.og-n.m{background:var(--field-bg);border-color:var(--line-2,var(--line))}.og-n:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(31,42,27,.08)}.og-n .x-av{width:32px;height:32px;font-size:14px;flex:none}',
+    '.og-n .t{display:flex;flex-direction:column;min-width:0;flex:1}.og-n .t b{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.og-n .t span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.og-n>i{position:absolute;top:-8px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--pine,#1F2A1B);color:#fff;font:700 11px/20px var(--font-heading);font-style:normal;text-align:center;font-variant-numeric:tabular-nums}',
+    '.og-n.drag{opacity:.4}.og-n.og-over{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}.og-free.og-over{box-shadow:0 0 0 3px var(--accent-tint);border-color:var(--accent)}#ogPage.dragging .og-n *{pointer-events:none}',
+    '.og-pool{display:flex;flex-wrap:wrap;gap:10px}',
+    '.og-h{--c:#CFC6B4;position:relative;display:flex;justify-content:center;padding-top:20px!important}.og-h::before{content:"";position:absolute;top:0;inset-inline-start:50%;height:20px;border-inline-start:2px solid var(--c)}',
+    '.og-h>li{position:relative;display:flex;flex-direction:column;align-items:center;padding:20px 7px 0}.og-h>li::before,.og-h>li::after{content:"";position:absolute;top:0;height:20px;border-top:2px solid var(--c)}',
+    '.og-h>li::before{inset-inline-start:0;width:50%}.og-h>li::after{inset-inline-start:50%;inset-inline-end:0;border-inline-start:2px solid var(--c)}.og-h>li:first-child::before{border-top:0}.og-h>li:last-child::after{border-top:0}',
+    '.og-h>li.og-g{align-items:stretch}.og-h>li.og-g::before{width:16px}.og-h>li.og-g::after{inset-inline-start:16px}.og-h>li.og-g>.og-v>li:first-child{padding-top:0}.og-h>li.og-g>.og-v>li:first-child::before{top:-2px;height:calc(50% + 2px)}',
+    '.og-v{--c:#CFC6B4;align-self:stretch;display:flex;flex-direction:column}.og-v>li{position:relative;padding:10px 0 0;padding-inline-start:26px}.og-v>li::before{content:"";position:absolute;top:0;inset-inline-start:9px;width:17px;height:calc(50% + 5px);border-inline-start:2px solid var(--c);border-bottom:2px solid var(--c);border-end-start-radius:8px}',
+    '.og-v>li:not(:last-child)::after{content:"";position:absolute;top:0;bottom:0;inset-inline-start:9px;border-inline-start:2px solid var(--c)}.og-v .og-n{width:138px}',
+    '.og-mh{display:flex;align-items:center;gap:12px}.og-mh .t{flex:1;min-width:0}.og-mh h2{margin:0}.og-kh{display:flex;align-items:center;justify-content:space-between}.og-kh h3{margin:0;font-size:14px;font-weight:700}',
+    '.og-pick{display:flex;flex-direction:column;gap:6px;max-height:min(44vh,380px);overflow-y:auto;overscroll-behavior:contain}.og-p{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:inherit;text-align:right;cursor:pointer;flex:none}',
+    '.og-p.on{background:var(--good-tint);border-color:var(--good-line)}.og-p .bx{width:22px;height:22px;border-radius:7px;border:2px solid var(--line-2,#CFC6B4);display:grid;place-items:center;flex:none;color:#fff}.og-p.on .bx{background:var(--good);border-color:var(--good)}.og-p .x-av{width:32px;height:32px;font-size:14px;flex:none}',
+    '.og-p .t{display:flex;flex-direction:column;min-width:0;flex:1}.og-p .t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.og-p .t span{font-size:11.5px;color:var(--muted)}.og-p .x-pill{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis}',
+    '.og-mf{display:flex;gap:8px}.og-mf .x-btn:first-child{flex:1}',
+    '.lb-tr{width:100%;display:grid;grid-template-columns:40px minmax(0,1.7fr) minmax(0,1.2fr) repeat(3,minmax(0,.55fr)) minmax(0,.7fr);align-items:center;gap:12px;padding:10px 20px;border:0;border-bottom:1px solid var(--row-line);background:none;font:inherit;color:inherit;text-align:right}',
+    'button.lb-tr{cursor:pointer}button.lb-tr:hover{background:var(--field-bg)}.lb-tr:last-child{border-bottom:0}',
+    '.lb-tr.th{font-size:12px;font-weight:700;color:var(--muted-2);border-bottom:1px solid var(--line-3)}',
+    '.lb-tr .x-av{width:40px;height:40px;font-size:16px}.lb-n{display:contents}',
+    '.lb-m{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}',
+    '.lb-b{display:flex;align-items:baseline;gap:5px;font-size:12px;color:var(--muted)}.lb-b b{font-family:var(--font-heading);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.lb-b.good b{color:var(--good-fg)}.lb-b.bad b{color:var(--bad-fg)}',
     '.am-c{display:flex;flex-direction:column;gap:1px;min-width:0}',
     '.am-c .l{display:none;font-size:11px;font-weight:700;color:var(--muted)}',
     '.am-c b{white-space:nowrap;font-family:var(--font-heading);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}',
@@ -188,6 +213,12 @@
     '.em-form{grid-template-columns:1fr}',
     '.am-tr{grid-template-columns:36px minmax(0,1fr);row-gap:8px;padding:11px 14px}',
     '.am-tr .x-av{width:36px;height:36px;font-size:15px}',
+    '.og-wrap{padding:16px 12px 18px}.og{flex-direction:column;align-items:stretch;gap:18px;width:auto}.og>li{align-items:stretch}.og-n,.og-v .og-n{width:100%}.og-n .t b{font-size:13.5px}.og-n .t span{font-size:12px}.og-n>i{top:50%;inset-inline-end:10px;transform:translateY(-50%)}.og-n.m{padding-inline-end:40px}',
+    '.og-h{flex-direction:column;padding-top:0!important}.og-h::before{display:none}.og-h>li{align-items:stretch;padding:10px 0 0;padding-inline-start:26px}.og-h>li.og-g{padding:0}.og-h>li.og-g::before,.og-h>li.og-g::after{display:none}',
+    '.og-h>li:not(.og-g)::before{top:0;inset-inline-start:9px;width:17px;height:37px;border-top:0!important;border-inline-start:2px solid var(--c);border-bottom:2px solid var(--c);border-end-start-radius:8px}.og-h>li:not(.og-g)::after{top:0;bottom:0;height:auto;inset-inline-start:9px;inset-inline-end:auto;border-top:0}.og-h>li:not(.og-g):last-child::after{display:none}',
+    '.og-h>li.og-g>.og-v>li:first-child{padding-top:10px}.og-h>li.og-g>.og-v>li:first-child::before{top:0;height:calc(50% + 5px)}.og-pool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
+    '.lb-tr{grid-template-columns:36px minmax(0,1fr) auto;row-gap:8px;padding:11px 14px}.lb-tr .x-av{width:36px;height:36px;font-size:15px}.lb-b{grid-column:3;grid-row:1}.lb-m{grid-column:1/-1}',
+    '.lb-n{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
     '.am-stats{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
     '.am-c{background:var(--field-bg);border-radius:10px;padding:6px 8px}',
     'button.am-tr[aria-expanded="true"] .am-c{background:#fff}',
@@ -252,7 +283,7 @@
       (photo ? '<img src="' + esc(WEB_APP_URL + photo) + '" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove(\'ph\');this.remove()">' : '') + '</span>';
   }
   function errText(code) {
-    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', not_late: 'ما أكو تأخير', too_large: 'الملف كبير', bad_type: 'نوع الملف مو مدعوم', no_storage: 'التخزين مو مفعّل', not_early: 'ما أكو خروج مبكر', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
+    return { unauthorized: 'ما عندك صلاحية', missing: 'البيانات ناقصة', pin_required: 'اكتب رقم البصمة', pin_taken: 'رقم البصمة مستخدم لموظف ثاني', sn_taken: 'الجهاز مضاف من قبل', too_many: 'وصلت الحد الأعلى', bad_order: 'وقت الانصراف لازم بعد الحضور', not_late: 'ما أكو تأخير', too_large: 'الملف كبير', bad_type: 'نوع الملف مو مدعوم', no_storage: 'التخزين مو مفعّل', not_early: 'ما أكو خروج مبكر', range: 'الفترة طويلة', no_device: 'ما أكو جهاز بصمة مضاف', dev_offline: 'جهاز البصمة مو متصل', dev_sync: 'جهاز البصمة بعده يتجهّز، جرّب بعد دقيقة', dev_busy: 'الجهاز مشغول بتسجيل بصمة ثانية', fp_full: 'كل الأصابع مسجّلة', not_device: 'طريقة البصمة مو جهاز البصمة', bad_mgr: 'اختار مدير ثاني', mgr_loop: 'ما يصير: هذا المدير يشتغل تحت نفس الموظف', no_balance: 'رصيد الإجازات خالص — سجّلها «بدون راتب»', bad_value: 'الرقم غلط' }[code] || 'حدث خطأ، حاول مرة ثانية';
   }
 
   // ═════════════ لوحة الحضور ═════════════
@@ -830,7 +861,7 @@
   }
 
   // ═════════════ الموظفين ═════════════
-  let em = { rows: [], filter: 'all', q: '', open: '', confirm: '', tab: 'info', p: null, shifts: [], def: null, today: '', err: '' };
+  let em = { rows: [], mgrs: [], go: null, filter: 'all', q: '', open: '', confirm: '', tab: 'info', p: null, shifts: [], def: null, today: '', err: '' };
   const EM_FILTERS = [['all', 'الكل'], ['office', 'مكتب'], ['field', 'ميداني'], ['nodev', 'بدون جهاز'], ['off', 'معطّل'], ['left', 'ترك العمل']];
   function kindSeg(val) {
     return [['office', 'مكتب'], ['field', 'ميداني']].map(function (k) {
@@ -1053,7 +1084,7 @@
       '<div class="x-grid x-g2" style="gap:10px;"><div class="x-field"><label for="enDept">القسم</label><input type="text" id="enDept" class="x-input" maxlength="60" list="emDepts"></div>' +
       '<div class="x-field"><label for="enTitle">المسمى الوظيفي</label><input type="text" id="enTitle" class="x-input" maxlength="60"></div></div>' +
       '<div class="x-field"><span class="x-label" id="enKindL">نوع الدوام</span><div class="x-seg full" id="enKind" role="tablist" aria-labelledby="enKindL">' + kindSeg('office') + '</div></div>' +
-      '<div id="enSchedBox" class="x-stack" style="gap:10px;"></div>' +
+      '<div id="enMgrBox"></div><div id="enSchedBox" class="x-stack" style="gap:10px;"></div>' +
       methodFields('en', 'app', '') +
       '<button type="button" class="x-btn block" id="enBtn" onclick="emAdd()">' + ic('plus', 18) + 'إضافة الموظف</button></section></div></div>';
   }
@@ -1087,6 +1118,7 @@
       em.rows = (d.rows || []).slice().sort(function (a, b) { return (a.disabled - b.disabled) || a.name.localeCompare(b.name, 'ar'); });
       em.shifts = d.shifts || [];
       em.devs = d.devs || [];
+      em.mgrs = d.mgrs || [];
       em.def = d.def || { start: '08:00', end: '16:00', grace: 0 };
       em.today = d.today || getTodayDateStr();
       const depts = {};
@@ -1095,7 +1127,8 @@
       if (dl) dl.innerHTML = Object.keys(depts).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
       emView();
       // بعد التحديث: يرجع لنفس ملف الموظف ونفس التبويب
-      const back = !em.open && typeof window.pageRestore === 'function' ? window.pageRestore('emp') : '', tab = back ? window.pageRestore('tab') : '';
+      const go = em.go; em.go = null;
+      const back = go ? go.u : !em.open && typeof window.pageRestore === 'function' ? window.pageRestore('emp') : '', tab = go ? go.tab : back ? window.pageRestore('tab') : '';
       if (back && em.rows.some(function (r) { return r.username === back; })) { window.emToggle(back); if (tab && tab !== 'info' && EP_TABS.some(function (x) { return x[0] === tab; })) window.epTab(tab); }
     }).catch(function () { if (document.getElementById('emPage')) { em.err = 'تعذّر الاتصال بالخادم'; emView(); } });
   }
@@ -1115,7 +1148,7 @@
     if (em.err) { list.innerHTML = '<div class="x-alert bad" style="margin:14px;">' + esc(em.err) + '</div>'; return; }
     if (!em.def) return;
     const sb = document.getElementById('enSchedBox');
-    if (sb && !sb.firstChild) sb.innerHTML = schedFields('en', null);
+    if (sb && !sb.firstChild) { sb.innerHTML = schedFields('en', null); document.getElementById('enMgrBox').innerHTML = mgrField('enMgr', '', ''); }
     const all = em.rows;
     document.getElementById('emFilters').innerHTML = EM_FILTERS.filter(function (f) { return (f[0] !== 'off' && f[0] !== 'left') || all.some(function (r) { return emMatch(r, f[0]); }); }).map(function (f) {
       const on = em.filter === f[0];
@@ -1256,7 +1289,7 @@
     const sub = [r.title || r.role, r.dept].filter(Boolean).join(' · ');
     const sc = r.sched === 'مخصص' ? 'مخصص' : r.schedName || 'الافتراضي';
     const pills = '<span class="x-pill neutral">' + esc(r.role) + '</span>' + (ROLE_KIND[r.kind] ? '<span class="x-pill outline">' + ROLE_KIND[r.kind] + '</span>' : '') +
-      (r.tracked || r.left ? '<span class="x-pill outline">' + ic('clock', 12) + esc(sc) + ' · <bdi dir="ltr">' + esc(r.workStart) + '–' + esc(r.workEnd) + '</bdi></span>' : '') + emStPill(r);
+      (r.tracked || r.left ? '<span class="x-pill outline">' + ic('clock', 12) + esc(sc) + ' · <bdi dir="ltr">' + esc(r.workStart) + '–' + esc(r.workEnd) + '</bdi></span>' : '') + (r.mgr ? '<span class="x-pill outline">المدير: ' + esc(emName(r.mgr)) + '</span>' : '') + emStPill(r);
     const cur = getTodayDateStr().slice(0, 7), a = em.p.att[cur], p = a && a.person;
     let k = '';
     if (p) {
@@ -1808,6 +1841,7 @@
       '<div class="x-field"><label for="edTitle">المسمى الوظيفي</label><input type="text" id="edTitle" class="x-input sm" maxlength="60" value="' + esc(r.title) + '"></div>' +
       '<div class="x-field"><label for="edPhone">رقم الهاتف</label><input type="tel" id="edPhone" class="x-input sm" dir="ltr" style="text-align:right;" maxlength="20" value="' + esc(r.phone) + '"></div>' +
       '<div class="x-field"><label for="edHire">تاريخ التعيين</label><input type="date" id="edHire" class="x-input sm" value="' + esc(r.hireDate) + '"></div>' +
+      mgrField('edMgr', r.mgr, r.username) +
       methodFields('ed', r.method, r.pin) +
       '<div class="x-field full"><span class="x-label" id="edKindL">نوع الدوام</span><div class="x-seg full" id="edKind" role="tablist" aria-labelledby="edKindL">' + kindSeg(r.kind) + '</div></div>' +
       schedFields('ed', r) + '</div>' +
@@ -1834,12 +1868,22 @@
     if (!m) return;
     const sc = schedOf('ed');
     if (!sc) return;
-    emPost({ action: 'empSave', target: em.open, dept: val('edDept'), title: val('edTitle'), phone: val('edPhone'), hireDate: val('edHire'), kind: segVal('edKind'), tracked: t && t.getAttribute('aria-checked') === 'true' ? '1' : '0', method: m.method, pin: m.pin, sched: sc.sched, start: sc.start, end: sc.end, late: sc.late, early: sc.early }, 'انحفظ', document.getElementById('edSave'));
+    emPost({ action: 'empSave', target: em.open, dept: val('edDept'), title: val('edTitle'), mgr: val('edMgr'), phone: val('edPhone'), hireDate: val('edHire'), kind: segVal('edKind'), tracked: t && t.getAttribute('aria-checked') === 'true' ? '1' : '0', method: m.method, pin: m.pin, sched: sc.sched, start: sc.start, end: sc.end, late: sc.late, early: sc.early }, 'انحفظ', document.getElementById('edSave'));
   };
   window.emResetDevice = function () { emPost({ action: 'attResetDevice', target: em.open }, 'انصفّر الجهاز'); };
   window.emSetDisabled = function (dis) { emPost({ action: 'empSetDisabled', target: em.open, disabled: dis ? '1' : '0' }, dis ? 'تم تعطيل الحساب' : 'تم تفعيل الحساب'); };
+  // يفتح ملف موظف من صفحة ثانية (أرصدة الإجازات)
+  window.emGo = function (u, tab) { if (navTo('p-employees')) em.go = { u: u, tab: tab }; };
+  function emName(u) { const m = em.mgrs.find(function (x) { return x.u === u; }) || em.rows.find(function (x) { return x.username === u; }); return m ? m.n || m.name : u; }
+  function mgrField(id, cur, me) {
+    const list = em.mgrs.filter(function (m) { return m.u !== me; }).sort(function (a, b) { return a.n.localeCompare(b.n, 'ar'); });
+    const gone = cur && !list.some(function (m) { return m.u === cur; });
+    return '<div class="x-field full"><label for="' + id + '">المدير المباشر</label><select id="' + id + '" class="x-select' + (me ? ' sm' : '') + '"><option value="">بدون</option>' +
+      (gone ? '<option value="' + esc(cur) + '" selected>' + esc(emName(cur)) + ' · معطّل</option>' : '') +
+      list.map(function (m) { return '<option value="' + esc(m.u) + '"' + (m.u === cur ? ' selected' : '') + '>' + esc(m.n) + ' · ' + esc(m.t) + '</option>'; }).join('') + '</select></div>';
+  }
   window.emAdd = function () {
-    const f = { action: 'empAdd', fullName: val('enName'), newUsername: val('enUser'), newPassword: document.getElementById('enPass').value, dept: val('enDept'), title: val('enTitle'), kind: segVal('enKind'), tracked: '1' };
+    const f = { action: 'empAdd', fullName: val('enName'), newUsername: val('enUser'), newPassword: document.getElementById('enPass').value, dept: val('enDept'), title: val('enTitle'), mgr: val('enMgr'), kind: segVal('enKind'), tracked: '1' };
     if (!f.fullName) { showToast('اكتب الاسم الكامل', 'error'); return; }
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(f.newUsername)) { showToast('اسم المستخدم بالإنجليزي، 3 أحرف أو أكثر', 'error'); return; }
     if (f.newPassword.trim().length < 6) { showToast('كلمة المرور 6 أحرف أو أكثر', 'error'); return; }
@@ -2186,6 +2230,184 @@
       '<div id="amList"></div></section>';
     loadAttMonth();
   };
+  // ═════════════ أرصدة الإجازات: كل الموظفين (الموارد البشرية والإدارة) ═════════════
+  let lb = { rows: null, q: '', f: '', err: '' };
+  const LB_F = [['', 'الكل', function () { return true; }], ['zero', 'بدون رصيد', function (r) { return r.balance <= 0; }], ['pend', 'عنده طلب', function (r) { return r.pending > 0; }], ['nomgr', 'بدون مدير', function (r) { return !r.mgr; }]];
+  window.buildLvBal = function () {
+    lb = { rows: null, q: '', f: '', err: '' };
+    setPage('أرصدة الإجازات', '');
+    document.getElementById('adminContent').innerHTML = '<section class="x-card flush" aria-labelledby="lbT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="lbT">الموظفين</h2><span class="meta" id="lbMeta"></span></div>' +
+      '<div class="em-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="lbQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="lbSearch(this.value)"></div><div class="x-chips" id="lbF"></div></div>' +
+      '<div class="lb-tr th desk-only"><span></span><span>الموظف</span><span>المدير المباشر</span><span>المستحق</span><span>المأخوذ</span><span>معلّقة</span><span>المتبقي</span></div>' +
+      '<div id="lbList"><div class="x-loading">جارٍ التحميل...</div></div></section>';
+    hrGet('lvBalances').then(function (d) {
+      if (d.result !== 'success') lb.err = errText(d.error);
+      else {
+        lb.rows = d.rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+        const t = document.getElementById('lbT');
+        if (t) t.textContent = 'لغاية ' + AR_MONTHS[d.month - 1] + ' ' + d.year;
+      }
+      lbPaint();
+    }).catch(function () { lb.err = 'تعذّر الاتصال بالخادم'; lbPaint(); });
+  };
+  window.lbSearch = function (v) { lb.q = String(v || '').trim().toLowerCase(); lbPaint(); };
+  window.lbFilter = function (f) { lb.f = f; lbPaint(); };
+  function lbPaint() {
+    const list = document.getElementById('lbList');
+    if (!list) return;
+    if (lb.err) { list.innerHTML = '<div class="x-alert bad" style="margin:14px;">' + esc(lb.err) + '</div>'; return; }
+    if (!lb.rows) return;
+    document.getElementById('lbF').innerHTML = LB_F.map(function (f) {
+      const on = lb.f === f[0], n = lb.rows.filter(f[2]).length;
+      return f[0] && !n && !on ? '' : '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="lbFilter(\'' + f[0] + '\')">' + f[1] + '<span class="n">' + n + '</span></button>';
+    }).join('');
+    const fn = LB_F.find(function (f) { return f[0] === lb.f; })[2];
+    const rows = lb.rows.filter(function (r) { return fn(r) && (!lb.q || (r.name + ' ' + r.username + ' ' + r.dept + ' ' + r.title + ' ' + r.mgr).toLowerCase().indexOf(lb.q) !== -1); });
+    document.getElementById('lbMeta').textContent = rows.length + ' موظف';
+    const c = function (l, v, tone) { return '<span class="am-c"><span class="l">' + l + '</span><b class="' + tone + '">' + v + '</b></span>'; };
+    list.innerHTML = rows.length ? rows.map(function (r) {
+      return '<button type="button" class="lb-tr" data-u="' + esc(r.username) + '" onclick="emGo(this.getAttribute(\'data-u\'), \'lv\')">' + avHtml(r.name, r.photo) +
+        '<span class="ab-who"><b>' + esc(r.name) + '</b><span class="x-small">' + esc([r.title || r.role, r.dept].filter(Boolean).join(' · ')) + '</span></span>' +
+        '<span class="lb-m">' + (r.mgr ? '<span class="phone-only x-small">المدير: </span>' + esc(r.mgr) : '<span class="x-pill warn">بدون مدير</span>') + '</span>' +
+        '<span class="lb-n">' + c('المستحق', lvNum(r.entitled), r.entitled ? '' : 'z') + c('المأخوذ', lvNum(r.used), r.used ? '' : 'z') + c('معلّقة', lvNum(r.pending), r.pending ? 'warn' : 'z') +
+        '</span><span class="lb-b ' + (r.balance > 0 ? 'good' : 'bad') + '"><b>' + lvNum(r.balance) + '</b><span>يوم</span></span></button>';
+    }).join('') : '<div class="x-empty plain">ما أكو موظفين</div>';
+  }
+  // ═════════════ الهيكل الإداري: شجرة منو مدير منو (الموارد البشرية والإدارة) ═════════════
+  let og = { rows: null, err: '', busy: false, drag: '', pick: null, q: '', undoT: 0 };
+  window.buildOrgTree = function () {
+    og = { rows: null, err: '', busy: false, drag: '', pick: null, q: '', undoT: 0 };
+    setPage('الهيكل الإداري', '');
+    document.getElementById('adminContent').innerHTML = '<div id="ogPage" class="x-stack"><div class="x-loading">جارٍ التحميل...</div></div>';
+    ogLoad();
+  };
+  function ogLoad() {
+    return hrGet('orgTree').then(function (d) {
+      if (d.result !== 'success') og.err = errText(d.error); else { og.err = ''; og.rows = d.rows.sort(function (a, b) { return a.n.localeCompare(b.n, 'ar'); }); }
+      ogPaint();
+    }).catch(function () { og.err = 'تعذّر الاتصال بالخادم'; ogPaint(); });
+  }
+  function ogOf(u) { return og.rows.find(function (r) { return r.u === u; }); }
+  function ogKids(u) { return og.rows.filter(function (r) { return r.mgr === u; }); }
+  function ogUnder(u) { const out = {}; (function go(x) { ogKids(x).forEach(function (k) { if (!out[k.u]) { out[k.u] = 1; go(k.u); } }); })(u); return out; }
+  function ogAbove(u) { const out = {}; let r = ogOf(u), n = 0; while (r && r.mgr && n++ < 200) { out[r.mgr] = 1; r = ogOf(r.mgr); } return out; }
+  function ogNode(r) {
+    const n = ogKids(r.u).length;
+    return '<button type="button" class="og-n' + (n ? ' m' : '') + '" data-u="' + esc(r.u) + '" draggable="true" onclick="ogOpen(this.getAttribute(\'data-u\'))" ondragstart="ogDrag(event)" ondragend="ogDragEnd()" ondragover="ogOver(event)" ondragleave="ogLeave(event)" ondrop="ogDrop(event)">' +
+      avHtml(r.n, r.photo, n ? '' : 'soft') + '<span class="t"><b>' + esc(r.n) + '</b><span>' + esc(r.title || r.role) + '</span></span>' + (n ? '<i aria-label="' + n + ' موظف">' + n + '</i>' : '') + '</button>';
+  }
+  function ogBranch(u) {
+    const kids = ogKids(u), big = kids.filter(function (k) { return ogKids(k.u).length; }), leaf = kids.filter(function (k) { return !ogKids(k.u).length; });
+    const li = function (k) { return '<li>' + ogNode(k) + ogBranch(k.u) + '</li>'; };
+    if (!kids.length) return '';
+    if (!big.length) return '<ul class="og-v">' + leaf.map(li).join('') + '</ul>';
+    return '<ul class="og-h">' + big.map(li).join('') + (leaf.length ? '<li class="og-g"><ul class="og-v">' + leaf.map(li).join('') + '</ul></li>' : '') + '</ul>';
+  }
+  function ogPaint() {
+    const page = document.getElementById('ogPage');
+    if (!page) return;
+    if (og.err) { page.innerHTML = '<div class="x-alert bad">' + esc(og.err) + '</div>'; return; }
+    const roots = og.rows.filter(function (r) { return !r.mgr; }), trees = roots.filter(function (r) { return ogKids(r.u).length; }), free = roots.filter(function (r) { return !ogKids(r.u).length; });
+    const old = page.querySelector('.og-wrap'), x = old ? old.scrollLeft : null;
+    page.innerHTML = (trees.length ? '<section class="x-card og-card" aria-label="الهيكل الإداري"><div class="og-wrap"><ul class="og">' + trees.map(function (r) { return '<li>' + ogNode(r) + ogBranch(r.u) + '</li>'; }).join('') + '</ul></div></section>' : '') +
+      '<section class="x-card og-free" aria-labelledby="ogFT" ondragover="ogOver(event)" ondragleave="ogLeave(event)" ondrop="ogDrop(event)"><div class="x-card-head"><h2 id="ogFT">بدون مدير</h2><span class="x-pill ' + (free.length ? 'warn' : 'good') + '">' + (free.length || 'لا يوجد') + '</span></div>' +
+      (free.length ? '<div class="og-pool">' + free.map(ogNode).join('') + '</div>' : '') + '</section>';
+    if (x != null) { const w = page.querySelector('.og-wrap'); if (w) w.scrollLeft = x; }
+  }
+  // سحب وإفلات (لابتوب): تسحب الموظف فوق مديره، أو لخانة «بدون مدير»
+  window.ogDrag = function (e) { const b = e.currentTarget; og.drag = b.getAttribute('data-u'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', og.drag); setTimeout(function () { b.classList.add('drag'); document.getElementById('ogPage').classList.add('dragging'); }, 0); };
+  window.ogDragEnd = function () { og.drag = ''; document.querySelectorAll('.og-n.drag,.og-over,#ogPage.dragging').forEach(function (x) { x.classList.remove('drag', 'og-over', 'dragging'); }); };
+  function ogCan(el) {
+    const r = og.drag && !og.busy && ogOf(og.drag), t = el.getAttribute('data-u') || '';
+    return !!r && t !== r.u && t !== r.mgr && !(t && ogUnder(r.u)[t]);
+  }
+  window.ogOver = function (e) { const el = e.currentTarget; if (!ogCan(el)) { if (el.hasAttribute('data-u')) e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); el.classList.add('og-over'); };
+  window.ogLeave = function (e) { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('og-over'); };
+  window.ogDrop = function (e) {
+    const el = e.currentTarget;
+    if (!ogCan(el)) return;
+    e.preventDefault(); e.stopPropagation();
+    const u = og.drag, m = el.getAttribute('data-u') || '';
+    window.ogDragEnd();
+    ogSend([{ u: u, m: m }]);
+  };
+  // نافذة الموظف: مديره + الموظفين اللي تحته
+  window.ogOpen = function (u) {
+    const r = ogOf(u);
+    if (!r || og.busy) return;
+    const pick = {};
+    ogKids(u).forEach(function (k) { pick[k.u] = 1; });
+    og.pick = { u: u, m: r.mgr, kids: pick }; og.q = '';
+    const under = ogUnder(u), list = og.rows.filter(function (x) { return x.u !== u && !under[x.u]; });
+    reModal('<div class="og-mh">' + avHtml(r.n, r.photo) + '<div class="t"><h2 class="x-h2">' + esc(r.n) + '</h2><span class="x-small">' + esc([r.title || r.role, r.dept].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<button type="button" class="icon-btn" aria-label="إغلاق" onclick="reCloseModal()">' + ic('xBold', 14) + '</button></div>' +
+      '<div class="x-field"><label for="ogM">المدير المباشر</label><select id="ogM" class="x-select" onchange="ogPickM(this.value)"><option value="">بدون</option>' +
+      list.map(function (x) { return '<option value="' + esc(x.u) + '"' + (x.u === r.mgr ? ' selected' : '') + '>' + esc(x.n) + ' · ' + esc(x.title || x.role) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="og-kh"><h3>الموظفين تحته</h3><span class="x-pill" id="ogKN"></span></div>' +
+      '<div class="x-search">' + ic('search', 18) + '<input type="search" id="ogQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="ogSearch(this.value)"></div>' +
+      '<div class="og-pick" id="ogList"></div>' +
+      '<div class="og-mf"><button type="button" class="x-btn" id="ogSave" onclick="ogSaveModal()">' + ic('check', 18) + 'حفظ</button><button type="button" class="x-btn ghost" onclick="ogFile()">ملف الموظف</button></div>');
+    og.order = og.rows.filter(function (x) { return x.u !== u; }).sort(function (a, b) { return (pick[b.u] || 0) - (pick[a.u] || 0) || (!!a.mgr - !!b.mgr) || a.n.localeCompare(b.n, 'ar'); });
+    ogPickPaint();
+  };
+  function ogPickPaint() {
+    const P = og.pick, box = document.getElementById('ogList');
+    if (!P || !box) return;
+    // المدير المختار واللي فوقه ما يصيرون تحته
+    const up = P.m ? ogAbove(P.m) : {};
+    if (P.m) up[P.m] = 1;
+    Object.keys(up).forEach(function (x) { delete P.kids[x]; });
+    const list = og.order.filter(function (x) { return !up[x.u] && (!og.q || (x.n + ' ' + x.title + ' ' + x.role + ' ' + x.dept).toLowerCase().indexOf(og.q) !== -1); });
+    document.getElementById('ogKN').textContent = Object.keys(P.kids).length;
+    box.innerHTML = list.length ? list.map(function (x) {
+      const on = !!P.kids[x.u], m = x.mgr && x.mgr !== P.u && ogOf(x.mgr);
+      return '<button type="button" role="checkbox" class="og-p' + (on ? ' on' : '') + '" aria-checked="' + on + '" data-u="' + esc(x.u) + '" onclick="ogTick(this)"><span class="bx">' + (on ? ic('checkBold', 14) : '') + '</span>' + avHtml(x.n, x.photo, 'soft') +
+        '<span class="t"><b>' + esc(x.n) + '</b><span>' + esc(x.title || x.role) + '</span></span>' + (m ? '<span class="x-pill outline">' + esc(m.n) + '</span>' : '') + '</button>';
+    }).join('') : '<div class="x-empty plain">ما أكو موظفين</div>';
+  }
+  window.ogFile = function () { const u = og.pick.u; reCloseModal(); emGo(u, 'info'); };
+  window.ogPickM = function (v) { og.pick.m = v; ogPickPaint(); };
+  window.ogSearch = function (v) { og.q = String(v || '').trim().toLowerCase(); ogPickPaint(); };
+  window.ogTick = function (b) {
+    const u = b.getAttribute('data-u'), K = og.pick.kids, box = document.getElementById('ogList'), y = box.scrollTop;
+    if (K[u]) delete K[u]; else K[u] = 1;
+    ogPickPaint();
+    box.scrollTop = y;
+    const f = box.querySelector('[data-u="' + (window.CSS && CSS.escape ? CSS.escape(u) : u) + '"]');
+    if (f) f.focus({ preventScroll: true });
+  };
+  window.ogSaveModal = function () {
+    const P = og.pick, r = ogOf(P.u), items = [];
+    if (P.m !== r.mgr) items.push({ u: P.u, m: P.m });
+    og.rows.forEach(function (x) { if (x.u === P.u) return; if (P.kids[x.u] && x.mgr !== P.u) items.push({ u: x.u, m: P.u }); else if (!P.kids[x.u] && x.mgr === P.u && x.u !== P.m) items.push({ u: x.u, m: '' }); });
+    if (!items.length) { reCloseModal(); return; }
+    const b = document.getElementById('ogSave');
+    b.disabled = true;
+    ogSend(items).then(function (ok) { if (ok) reCloseModal(); else b.disabled = false; });
+  };
+  function ogSend(items, back) {
+    if (og.busy) return Promise.resolve(false);
+    og.busy = true;
+    const was = items.map(function (x) { return { u: x.u, m: ogOf(x.u).mgr }; });
+    return attPost({ action: 'orgSave', items: JSON.stringify(items) }).then(function (d) {
+      og.busy = false;
+      if (d.result !== 'success') { showToast(errText(d.error), 'error'); if (d.error === 'bad_mgr') ogLoad(); return false; }
+      items.forEach(function (x) { ogOf(x.u).mgr = x.m; });
+      ogPaint();
+      if (back) { ogUndoHide(); showToast('رجع مثل ما كان', 'success'); } else ogUndoShow(items, was);
+      return true;
+    }).catch(function () { og.busy = false; showToast('تعذّر الاتصال بالخادم', 'error'); return false; });
+  }
+  function ogUndoHide() { clearTimeout(og.undoT); const e = document.getElementById('ogUndo'); if (e) e.remove(); }
+  function ogUndoShow(items, was) {
+    ogUndoHide();
+    const m = items.length === 1 && items[0].m ? ogOf(items[0].m) : null, el = document.createElement('div');
+    el.id = 'ogUndo'; el.className = 're-undo'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span>' + (items.length > 1 ? 'انحفظ · ' + items.length + ' موظف' : esc(ogOf(items[0].u).n) + (m ? ' · مديره ' + esc(m.n) : ' · بدون مدير')) + '</span><button type="button" class="x-btn light sm">' + ic('refresh', 15) + 'تراجع</button><div class="re-undo-t"><i></i></div>';
+    el.querySelector('button').onclick = function () { if (document.getElementById('ogPage')) ogSend(was, true); else ogUndoHide(); };
+    document.body.appendChild(el);
+    og.undoT = setTimeout(ogUndoHide, 7000);
+  }
   window.amShift = function (d) { am.month = shiftMonth(am.month, d); am.open = ''; am.detail = {}; loadAttMonth(); };
   function loadAttMonth() {
     const month = am.month;
@@ -3265,6 +3487,7 @@
     removeLeave: ['hr', function (d) { return { t: 'مسح ' + (d.type || 'إجازة') + ' ' + (d.name || ''), s: [alRange(d.from, d.to)], tone: 'bad' }; }],
     lvAdjust: ['hr', function (d) { return { t: 'عدّل رصيد إجازات ' + alNm(d.target), s: [d.from + ' ← ' + d.to + ' يوم'] }; }],
     empAdd: ['hr', function (d) { return { t: 'أضاف موظف ' + d.fullName, s: [d.login] }; }],
+    orgSave: ['hr', function (d) { const c = d.chg || []; return { t: c.length === 1 ? 'غيّر مدير ' + c[0][0] : 'عدّل الهيكل الإداري', s: c.map(function (x) { return (c.length === 1 ? '' : x[0] + ': ') + (x[1] || 'بدون') + ' ← ' + (x[2] || 'بدون'); }) }; }],
     empSave: ['hr', function (d) { return { t: 'عدّل بيانات ' + alNm(d.target), s: (d.chg || []).map(function (c) { return c[0] + ': ' + (c[1] || '—') + ' ← ' + (c[2] || '—'); }) }; }],
     empSetDisabled: ['hr', function (d) { return { t: alOnOff(d.disabled, 'عطّل حساب ', 'فعّل حساب ') + alNm(d.target), tone: d.disabled ? 'bad' : '' }; }],
     empOffboard: ['hr', function (d) { return d.op === 'clear' ? { t: 'ألغى ترك العمل لـ ' + alNm(d.target) } : { t: 'سجّل ترك العمل لـ ' + alNm(d.target), s: [alD(d.date), d.reason], tone: 'bad' }; }],
