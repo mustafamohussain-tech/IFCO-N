@@ -207,7 +207,7 @@
   function render() {
     const d = py.data, lock = d.run.locked, can = d.edit;
     document.getElementById('pySt').innerHTML = lock ? '<span class="x-pill good lg">' + ic('lock', 13) + 'معتمد' + (d.run.by ? ' · ' + esc(d.run.by) : '') + '</span>'
-      : '<span class="x-pill neutral lg">' + (d.month === cur() ? 'الشهر مستمر' : 'مسودة') + '</span>';
+      : '<span class="x-pill neutral lg">' + (d.month === cur() ? 'لغاية ' + esc(arDate(d.today, false)) : 'مسودة') + '</span>';
     document.getElementById('pyEnd').innerHTML =
       (d.admin ? '<button type="button" class="x-btn ghost sm" onclick="pyAccess()">' + ic('people', 16) + 'الصلاحيات</button>' : '') +
       '<button type="button" class="x-btn ghost sm" id="pyXl" onclick="pyExport()">' + ic('download', 16) + 'Excel</button>' +
@@ -463,7 +463,7 @@
     const l = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; };
     modal('<h2 class="x-h2" id="pyMT">اعتماد رواتب ' + esc(H.monthLabel(py.month)) + '</h2><div class="py-sum">' + l('الموظفين', p.length) + l('صافي الرواتب', money(sum(p, 'net'))) + (nob ? l('بدون راتب', nob) : '') +
       Object.keys(by).map(function (k) { return l('<span class="x-pill ' + ISS[k][0] + '">' + ISS[k][1] + '</span>', by[k] + ' موظف'); }).join('') + '</div>' +
-      (py.month === cur() ? '<div class="x-alert warn">الشهر ما خلص</div>' : '') +
+      (py.month === cur() && py.data.today.slice(8) * 1 < py.data.days ? '<div class="x-alert warn">الشهر ما خلص · الرواتب محسوبة لغاية ' + esc(arDate(py.data.today, false)) + '</div>' : '') +
       '<div style="display:flex;gap:8px"><button type="button" class="x-btn" style="flex:1" id="pyGo" onclick="pyLock(\'approve\')">اعتماد</button><button type="button" class="x-btn ghost" onclick="pyClose()">رجوع</button></div>');
   };
   window.pyAskOpen = function () {
