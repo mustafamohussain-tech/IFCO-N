@@ -4767,9 +4767,7 @@
         canSeePay() && { id: 'p-payDash', label: 'لوحة الرواتب', fn: payPage('buildPayDash') },
         (isHR() || isManagement()) && { id: 'p-employees', label: 'الموظفين', fn: hrPage('buildEmployees') },
         (isHR() || isManagement()) && { id: 'p-orgTree', label: 'الهيكل الإداري', fn: hrPage('buildOrgTree') },
-        (isHR() || isManagement()) && { id: 'p-recruit', label: 'التوظيف', fn: hrPage('buildRecruit') },
-        (isHR() || isManagement()) && { id: 'p-attSettings', label: 'إعدادات الدوام', fn: hrPage('buildAttSettings') },
-        (!isHR() && !isManagement() && !isRep() && !isAccountant() && window._recMine > 0) && { id: 'p-myInterviews', label: 'مقابلاتي', fn: hrPage('buildMyInterviews') }
+        (isHR() || isManagement()) && { id: 'p-attSettings', label: 'إعدادات الدوام', fn: hrPage('buildAttSettings') }
       ] },
       { id: 'files', label: 'الملفات', icon: 'folder', items: [
         canSeeFiles() && { id: 'p-files', label: 'ملفات الشركة', fn: filesPage }
@@ -5575,7 +5573,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '75';
+  const HR_JS_VER = '76';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -5667,7 +5665,6 @@
     closeNotifPanel();
     document.getElementById('notifWrap').style.display = notifAllowed() ? '' : 'none';
     if (notifAllowed()) loadNotifications();
-    recCheckMine();
     payCheckMine();
     const sp = takeBootPage();
     lvCheckTeam(sp && sp.id === 'p-teamLeave');
@@ -5703,14 +5700,6 @@
     if (!n) { if (s) s.remove(); return; }
     if (!s) { s = document.createElement('i'); s.className = 'rn-n'; b.appendChild(s); }
     s.textContent = n > 9 ? '9+' : n;
-  }
-  // مقابلاتي: تطلع بالقائمة بس لمن عنده مقابلات عمل (المقابل ممكن يكون أي موظف)
-  function recCheckMine() {
-    window._recMine = 0;
-    if (!currentAdmin || isRep() || isHR() || isManagement() || isAccountant()) return;
-    attGet('recMine&count=1').then(function (d) {
-      if (d && d.result === 'success' && d.count > 0) { window._recMine = d.count; buildSidebarMenu(); }
-    }).catch(function () {});
   }
   function goToMyHome() {
     if (!currentAdmin) { showView('login'); return; }
