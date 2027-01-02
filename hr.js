@@ -2346,7 +2346,7 @@
       '<div class="og-kh"><h3>الموظفين تحته</h3><span class="x-pill" id="ogKN"></span></div>' +
       '<div class="x-search">' + ic('search', 18) + '<input type="search" id="ogQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="ogSearch(this.value)"></div>' +
       '<div class="og-pick" id="ogList"></div>' +
-      '<div class="og-mf"><button type="button" class="x-btn" id="ogSave" onclick="ogSaveModal()">' + ic('check', 18) + 'حفظ</button><button type="button" class="x-btn ghost" onclick="ogFile()">ملف الموظف</button></div>');
+      '<div class="og-mf"><button type="button" class="x-btn" id="ogSave" onclick="ogSaveModal()">' + ic('check', 18) + 'حفظ</button>' + (r.role === 'المالك' ? '' : '<button type="button" class="x-btn ghost" onclick="ogFile()">ملف الموظف</button>') + '</div>');
     og.order = og.rows.filter(function (x) { return x.u !== u; }).sort(function (a, b) { return (pick[b.u] || 0) - (pick[a.u] || 0) || (!!a.mgr - !!b.mgr) || a.n.localeCompare(b.n, 'ar'); });
     ogPickPaint();
   };
