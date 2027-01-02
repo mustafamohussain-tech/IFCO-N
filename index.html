@@ -619,6 +619,15 @@
   .nf-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 44px 16px; font-size: 14px; font-weight: 700; color: var(--muted); }
   .nf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--field-bg); flex-shrink: 0; }
   .nf-foot b { font-size: 13px; }
+  .lv-pop { position: fixed; z-index: 78; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; max-width: 420px; margin: 0 auto; display: flex; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 44px rgba(31,42,27,.22); animation: lvPopIn .28s cubic-bezier(.22,1,.36,1); }
+  .lv-pop .nf-go { cursor: pointer; }
+  .lv-pop .ic { width: 42px; height: 42px; }
+  @keyframes lvPopIn { from { transform: translateY(-120%); } to { transform: none; } }
+  @media (min-width: 1024px) { .lv-pop { left: 24px; right: auto; width: 400px; top: 84px; } }
+  @media (prefers-reduced-motion: reduce) { .lv-pop { animation: none; } }
+  .po { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 8px 0 4px; }
+  .po .ic { width: 60px; height: 60px; border-radius: 20px; }
+  .po h2 { margin: 0; }
   .nf-foot > span { display: inline-flex; align-items: center; gap: 8px; }
   @media (max-width: 700px) {
     .nf-wrap.open .nf-back { display: block; position: fixed; inset: 0; z-index: 79; background: rgba(20,24,16,.45); animation: nfFade .18s ease-out; }
@@ -1079,6 +1088,21 @@
 
   /* شاشات المندوب */
   .lr-span { font-size: 12.5px; font-weight: 700; color: var(--pine-ink); background: var(--pine-tint); border-radius: 10px; padding: 8px 12px; }
+  .my-mgr { flex-direction: row; align-items: center; gap: 12px; }
+  .my-mgr .x-av { width: 52px; height: 52px; border-radius: 16px; font-size: 22px; flex-shrink: 0; }
+  .my-mgr .t { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; line-height: 1.5; }
+  .my-mgr .t span { font-size: 12.5px; color: var(--muted); }
+  .my-mgr .t b { font-family: var(--font-heading); font-size: 16px; line-height: 1.35; }
+  .my-mgr .t .p { align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; user-select: all; }
+  .my-mgr .x-btn { flex-shrink: 0; text-decoration: none; }
+  .my-mgr.big { flex-direction: column; text-align: center; padding: 28px 20px 20px; gap: 14px; }
+  .my-mgr.big .x-av { width: 88px; height: 88px; border-radius: 26px; font-size: 36px; }
+  .my-mgr.big .t { align-items: center; }
+  .my-mgr.big .t .l { display: none; }
+  .my-mgr.big .t b { font-size: 21px; }
+  .my-mgr.big .t span { font-size: 14px; }
+  .my-mgr.big .t .p { align-self: center; margin-top: 8px; font-size: 20px; font-weight: 700; color: var(--ink); }
+  .my-mgr.big .x-btn { width: 100%; height: 50px; }
   .acc-hero { background: var(--pine); color: var(--pine-fg); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
   .acc-tile { background: rgba(246,241,232,.08); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
   .acc-tile span { font-size: 11.5px; color: var(--pine-muted); }
@@ -1750,7 +1774,7 @@
 
         <!-- رئيسية المندوب -->
         <div id="homeView" class="x-stack" style="display:none;">
-          <div class="x-between" style="min-height:46px;">
+          <div class="x-between" id="repHomeTop" style="min-height:46px;">
             <div class="x-row-flex" style="gap:12px;flex-wrap:nowrap;">
               <div class="x-av" id="repHomeAvatar" style="width:44px;height:44px;border-radius:14px;font-size:20px;">-</div>
               <div style="display:flex;flex-direction:column;">
@@ -2365,7 +2389,11 @@
   function routeAfterLogin() {
     refreshRepNames();
     setTimeout(pushInit, 1500);
+    setTimeout(pushOffer, 3500);
+    notifFromUrl();
     if (isRep()) {
+      document.getElementById('notifWrap').style.display = '';
+      loadNotifications();
       lvCheckTeam();
       const sp = takeBootPage(), at = sp ? sp.id : '';
       if (at === 'rep:route') goToRouteView();
@@ -3601,6 +3629,7 @@
 
   function adminLogout() {
     pushOnLogout(currentAdmin);
+    lvPopClose();
     // يلغي التوكن فعلياً من السيرفر (الـ Worker الجديد يدعم هذا)، إرسال بدون
     // انتظار الرد — العملية محلياً تكمل فوراً بغض النظر عن نتيجتها.
     if (currentAdmin && currentAdmin.username && currentAdmin.pass) {
@@ -4701,7 +4730,8 @@
       ] },
       { id: 'me', label: 'حضوري', icon: 'fingerprint', items: [
         (canPunch() && !isRep()) && { id: 'p-att', label: 'البصمة', fn: buildAttPage },
-        (canPunch() && !isRep()) && { id: 'p-myLeave', label: 'طلب إجازة', fn: buildLeaveRequestPanel }
+        (canPunch() && !isRep()) && { id: 'p-myLeave', label: 'طلب إجازة', fn: buildLeaveRequestPanel },
+        (canPunch() && !isRep()) && { id: 'p-myMgr', label: 'مديري المباشر', fn: buildMyMgrPage }
       ] },
       { id: 'route', label: 'خطوط السير', icon: 'route', items: [
         canPlan() && { id: 'p-routePlan', label: 'تخطيط خط السير', fn: buildSupervisorPanel },
@@ -5002,6 +5032,7 @@
     document.body.classList.toggle('logged-in', loggedIn);
     document.body.classList.toggle('rep-mode', repMode);
     document.body.classList.toggle('hide-topbar', repMode && view !== 'admin');
+    notifPlace(repMode && view === 'home');
     if (view !== 'admin') {
       const nav = document.getElementById('subnav');
       if (nav && !(view === 'route' || view === 'form')) nav.innerHTML = '';
@@ -5341,6 +5372,36 @@
     loadAttCard('attCardPage');
     loadHrJs().then(function () { if (document.getElementById('attMonthBox')) window.attMyMonth('attMonthBox'); }).catch(function () {});
   }
+  // المدير المباشر: اسمه وعنوانه الوظيفي ورقمه
+  let myMgr = { u: '', m: null, st: '' };
+  function buildMyMgrPage() {
+    setPage('مديري المباشر', '');
+    document.getElementById('adminContent').innerHTML = '<div class="att-page"><div id="mgrBox" data-page="1"></div></div>';
+    loadMyMgr();
+  }
+  function myMgrPaint() {
+    const box = document.getElementById('mgrBox'), m = myMgr.m;
+    if (!box) return;
+    const page = !!box.getAttribute('data-page');
+    box.hidden = !m && !page;
+    box.innerHTML = !m ? (!page ? '' : '<section class="x-card">' + (myMgr.st === 'ok' ? '<div class="x-empty plain">ما محدد إلك مدير مباشر</div>' : myMgr.st === 'err' ? '<div class="x-empty plain">تعذّر الاتصال بالخادم</div>' : '<div class="x-loading">جارٍ التحميل...</div>') + '</section>')
+      : '<section class="x-card my-mgr' + (page ? ' big' : '') + '" aria-label="المدير المباشر"><span class="x-av' + (m.photo ? ' ph' : '') + '">' + esc(initialOf(m.n)) +
+      (m.photo ? '<img src="' + esc(WEB_APP_URL + m.photo) + '" alt="" decoding="async" onerror="this.parentNode.classList.remove(\'ph\');this.remove()">' : '') + '</span>' +
+      '<div class="t"><span class="l">المدير المباشر</span><b>' + esc(m.n) + '</b><span>' + esc(m.t) + '</span>' + (m.phone ? '<span class="p" dir="ltr">' + esc(m.phone) + '</span>' : '') + '</div>' +
+      (m.phone ? '<a class="x-btn ghost good" href="tel:' + esc(m.phone) + '" aria-label="اتصال بـ' + esc(m.n) + '">' + ic('call', 18) + 'اتصال</a>' : '') + '</section>';
+  }
+  function loadMyMgr() {
+    const user = (currentAdmin && currentAdmin.username) || '';
+    if (myMgr.u !== user) myMgr = { u: user, m: null, st: '' };
+    myMgrPaint();
+    if (!user || isOwner()) return;
+    attGet('myMgr').then(function (d) {
+      if (!currentAdmin || currentAdmin.username !== user) return;
+      if (!d || d.result !== 'success') throw new Error('bad');
+      myMgr.m = d.mgr; myMgr.st = 'ok';
+      myMgrPaint();
+    }).catch(function () { if (myMgr.u === user) { myMgr.st = 'err'; myMgrPaint(); } });
+  }
   function loadAttCard(boxId) {
     attBox = boxId;
     const box = document.getElementById(boxId);
@@ -5514,7 +5575,7 @@
   }
 
   // صفحات الموارد البشرية (لوحة الحضور، إعدادات الدوام...) — ملف منفصل ينزل بس لمن يحتاجه
-  const HR_JS_VER = '74';
+  const HR_JS_VER = '75';
   let hrJsPromise = null;
   function loadHrJs() {
     if (!hrJsPromise) {
@@ -5628,8 +5689,8 @@
         return;
       }
       buildSidebarMenu();
-      document.getElementById('notifWrap').style.display = '';
-      loadNotifications();
+      if (notifIsOpen()) renderNotifPanel();
+      if (notifWant) { notifGo(notifWant); return; }
       if (window._activeSideId === 'p-leaves') navTo('p-leaves');
       else if (back && window._activeSideId === homeNavId()) navTo('p-teamLeave');
     }).catch(function () {});
@@ -5672,10 +5733,15 @@
 
   // ── الإشعارات ── (كل التنبيهات بالجرس بس؛ المقروء ينحسب لكل حساب وحده)
   // بداية رقم الإشعار → الصفحة، اسم الرابط، الأيقونة
-  const NOTIF_TARGET = [['lv_req_', 'p-leaves', 'الطلب', 'calendar'], ['lv_ok_', 'p-leaves', 'الإجازات', 'calendar'], ['dev_off_', 'p-attBoard', 'الحضور', 'warn'], ['att_noout_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['att_never_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['pay_', 'p-pay', 'كشف الرواتب', 'clipboard'], ['priority_high_', 'p-neglected', 'عرض النقاط', 'pin'], ['route_missing_', 'p-routePlan', 'تحديد خط السير', 'route'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم', 'user'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج', 'megaphone'], ['backup_stale_', 'p-settings', 'الإعدادات', 'refresh']];
+  const NOTIF_TARGET = [['lv_my_', 'p-myLeave', 'طلباتي', 'calendar'], ['lv_req_', 'p-leaves', 'الطلب', 'calendar'], ['lv_ok_', 'p-leaves', 'الإجازات', 'calendar'], ['dev_off_', 'p-attBoard', 'الحضور', 'warn'], ['att_noout_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['att_never_', 'p-attMonth', 'ملخص الشهر', 'fingerprint'], ['pay_', 'p-pay', 'كشف الرواتب', 'clipboard'], ['priority_high_', 'p-neglected', 'عرض النقاط', 'pin'], ['route_missing_', 'p-routePlan', 'تحديد خط السير', 'route'], ['reps_inactive_', 'p-progress', 'تقدّم اليوم', 'user'], ['promoter_inactive_', 'p-promoterVisitReport', 'زيارات المروّج', 'megaphone'], ['backup_stale_', 'p-settings', 'الإعدادات', 'refresh']];
   const NOTIF_TONE = { urgent: 'bad', medium: 'warn' };
   let notifAt = 0, notifUser = '', notifState = '', notifRead = {};
-  function notifAllowed() { return canPlan() || isMarketingManager() || isHR() || (window._lvTeam > 0 && !isRep()); }
+  function notifAllowed() { return !!currentAdmin; }
+  // الجرس واحد: برئيسية المندوب يصير بسطر اسمه، وبباقي الشاشات بالشريط الفوكاني
+  function notifPlace(repHome) {
+    const w = document.getElementById('notifWrap'), host = document.getElementById(repHome ? 'repHomeTop' : 'topbar');
+    if (w && host && w.parentNode !== host) host.appendChild(w);
+  }
   function notifUnread() { return notifList.filter(function (n) { return !n.read; }); }
   function notifIsOpen() { const w = document.getElementById('notifWrap'); return !!w && w.classList.contains('open'); }
   function setNotifBadge() {
@@ -5701,6 +5767,7 @@
         notifList = (data.notifications || []).concat((data.seen || []).map(function (n) { n.read = true; return n; }));
         notifList.forEach(function (n) { if (notifRead[n.id]) n.read = true; });
         notifPaint();
+        lvPop();
       })
       .catch(function () {
         if (!currentAdmin || currentAdmin.username !== user) return;
@@ -5711,11 +5778,12 @@
   }
   // العدد يتجدد من يتنقل المستخدم أو يرجع للتبويب (بدون مؤقّت يشتغل بالخلفية)
   function notifRefresh(ms) {
-    if (currentAdmin && !isRep() && notifAllowed() && notifUser === currentAdmin.username && Date.now() - notifAt > ms) loadNotifications();
+    if (currentAdmin && notifUser === currentAdmin.username && Date.now() - notifAt > ms) loadNotifications();
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') notifRefresh(600000); });
   function toggleNotifPanel() {
     if (notifIsOpen()) { closeNotifPanel(); return; }
+    lvPopClose();
     document.getElementById('notifWrap').classList.add('open');
     document.body.classList.add('nf-lock');
     document.getElementById('notifBell').setAttribute('aria-expanded', 'true');
@@ -5734,20 +5802,21 @@
   }
   document.addEventListener('pointerdown', function (e) { if (notifIsOpen() && !document.getElementById('notifWrap').contains(e.target)) closeNotifPanel(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && notifIsOpen()) closeNotifPanel(true); });
-  // تفعيل إشعارات هذا الجهاز من الجرس (الموارد البشرية والإدارة والمدير المباشر) — المندوب يفعّلها من «حسابي»
+  // تفعيل إشعارات هذا الجهاز من الجرس
   function notifPushRow() {
-    if (!(isHR() || canPlan() || window._lvTeam > 0)) return '';
     return '<div class="nf-foot"><span><b>إشعارات هذا الجهاز</b><span class="x-pill" id="accPushPill"></span></span><span id="accPushBtns"></span></div>';
   }
   function notifTarget(n) {
     const t = NOTIF_TARGET.find(function (x) { return String(n.id || '').indexOf(x[0]) === 0; }) || null;
     return t && t[1] === 'p-leaves' && !findNavItem('p-leaves') ? [t[0], 'p-teamLeave', t[2], t[3]] : t;
   }
+  function notifCan(t) { return !!t && (isRep() ? /^lv_(req|my)_$/.test(t[0]) : !!findNavItem(t[1])); }
+  function notifNav(t) { if (isRep()) openRepPanel('leave'); else navTo(t[1]); }
   function notifItem(n) {
-    const t = notifTarget(n), go = t && findNavItem(t[1]) ? t : null;
+    const t = notifTarget(n), go = notifCan(t) ? t : null;
     const m = /^(.+?)(?:: | — )(.+)$/.exec(String(n.text || '')) || [null, String(n.text || ''), ''];
     const i = notifList.indexOf(n);
-    const body = '<span class="ic ' + (String(n.id).indexOf('lv_ok_') === 0 ? 'good' : NOTIF_TONE[n.level] || 'neutral') + '">' + ic(t ? t[3] : 'bell', 20) + '</span><span class="tx"><b>' + esc(m[1]) + '</b>' + (m[2] ? '<span>' + esc(m[2]) + '</span>' : '') +
+    const body = '<span class="ic ' + (String(n.id).indexOf('lv_ok_') === 0 || (n.level === 'medium' && String(n.id).indexOf('lv_my_') === 0) ? 'good' : NOTIF_TONE[n.level] || 'neutral') + '">' + ic(t ? t[3] : 'bell', 20) + '</span><span class="tx"><b>' + esc(m[1]) + '</b>' + (m[2] ? '<span>' + esc(m[2]) + '</span>' : '') +
       (go ? '<span class="to">' + esc(go[2]) + ic('arrowL', 14) + '</span>' : '') + '</span>';
     return '<div class="nf-item' + (n.read ? '' : ' new') + '" role="listitem">' +
       (go ? '<button type="button" class="nf-go" onclick="openNotif(' + i + ')">' + body + '</button>' : '<div class="nf-go">' + body + '</div>') +
@@ -5772,11 +5841,74 @@
   function notifRetry() { notifState = ''; renderNotifPanel(); loadNotifications(); }
   function openNotif(i) {
     const n = notifList[i], t = n && notifTarget(n);
-    if (!t) return;
+    if (!notifCan(t)) return;
     closeNotifPanel();
     notifMarkRead([n]);
-    navTo(t[1]);
+    notifNav(t);
   }
+  // ── تنبيهات الإجازات: تتجدد لحالها والتطبيق مفتوح، والجديد يطلع فوق الشاشة مرة وحدة ──
+  let lvNewsAt = 0, lvNewsBusy = false, lvPopT = 0;
+  function isLvNews(n) { return /^lv_(req|ok|my)_/.test(String(n.id)); }
+  function lvNewsLoad(ms) {
+    const user = (currentAdmin && currentAdmin.username) || '';
+    if (!user || notifUser !== user || lvNewsBusy || document.visibilityState !== 'visible' || Date.now() - Math.max(lvNewsAt, notifAt) < ms) return;
+    lvNewsAt = Date.now(); lvNewsBusy = true;
+    attGet('lvNews').then(function (d) {
+      lvNewsBusy = false;
+      if (!d || d.result !== 'success' || !currentAdmin || currentAdmin.username !== user) return;
+      const had = {};
+      notifList.forEach(function (n) { had[n.id] = 1; });
+      const fresh = d.items.filter(function (n) { return !had[n.id]; });
+      d.items.forEach(function (n) { if (notifRead[n.id]) n.read = true; });
+      notifList = d.items.concat(notifList.filter(function (n) { return !isLvNews(n); }));
+      notifPaint();
+      if (fresh.some(function (n) { return n.id.indexOf('lv_req_') === 0; }) && (document.getElementById('leaveReviewList') || (isRep() && window._lvTeam > 0))) loadPendingLeaveRequests();
+      if (fresh.some(function (n) { return n.id.indexOf('lv_my_') === 0; }) && document.getElementById('myLeaveRequests')) { loadMyLeaveRequests(); loadLeaveBalance(); }
+      lvPop();
+    }).catch(function () { lvNewsBusy = false; });
+  }
+  setInterval(function () { lvNewsLoad(90000); }, 30000);
+  document.addEventListener('visibilitychange', function () { lvNewsLoad(20000); });
+  function lvPopClose() { clearTimeout(lvPopT); const e = document.getElementById('lvPop'); if (e) e.remove(); }
+  function lvPop() {
+    const user = (currentAdmin && currentAdmin.username) || '', key = 'ifco:lvPop:' + user;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+    const list = notifUnread().filter(function (n) { return /^lv_(req|my)_/.test(n.id) && done.indexOf(n.id) === -1; });
+    if (!list.length) return;
+    try { localStorage.setItem(key, JSON.stringify(done.concat(list.map(function (n) { return n.id; })).slice(-80))); } catch (e) {}
+    if (notifIsOpen()) return;
+    lvPopClose();
+    const n = list[0], many = list.length > 1, t = notifTarget(n), m = /^(.+?): (.+)$/.exec(n.text) || [null, n.text, ''];
+    const el = document.createElement('div');
+    el.id = 'lvPop'; el.className = 'lv-pop'; el.setAttribute('role', 'status');
+    el.innerHTML = '<button type="button" class="nf-go"><span class="ic ' + (many ? 'warn' : n.level === 'medium' ? 'good' : n.id.indexOf('lv_my_') === 0 ? 'bad' : 'warn') + '">' + ic(many ? 'bell' : t ? t[3] : 'bell', 20) + '</span><span class="tx"><b>' + esc(many ? list.length + ' إشعارات جديدة' : m[1]) + '</b><span>' +
+      esc(many ? m[1] : m[2]) + '</span></span></button><button type="button" class="nf-ok" aria-label="إغلاق">' + ic('x', 18) + '</button>';
+    el.querySelector('.nf-go').onclick = function () { lvPopClose(); if (many) { if (!notifIsOpen()) toggleNotifPanel(); } else { notifMarkRead([n]); notifGo(n.id); } };
+    el.querySelector('.nf-ok').onclick = lvPopClose;
+    document.body.appendChild(el);
+    lvPopT = setTimeout(lvPopClose, 12000);
+  }
+  // فتح صفحة التنبيه من إشعار الهاتف: إذا صفحة المدير بعدها ما جاهزة ينتظرها (lvCheckTeam)
+  let notifWant = '';
+  function notifGo(id) {
+    if (!/^lv_(req|ok|my)_\d+$/.test(String(id || '')) || !currentAdmin) return;
+    const t = notifTarget({ id: id });
+    notifWant = '';
+    if (notifCan(t)) notifNav(t); else notifWant = id;
+  }
+  function notifFromUrl() {
+    const m = /^#n=(lv_(?:req|ok|my)_\d+)$/.exec(location.hash || '');
+    if (!m) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+    setTimeout(function () { notifGo(m[1]); }, 0);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
+    const d = e.data || {};
+    if (!currentAdmin) return;
+    if (d.ifco === 'push') lvNewsLoad(0);
+    else if (d.ifco === 'open') { notifGo(d.go); lvNewsLoad(0); }
+  });
   function acknowledgeNotif(i) { if (notifList[i]) { notifMarkRead([notifList[i]]); document.getElementById('notifPanel').focus({ preventScroll: true }); } }
   function acknowledgeAllNotifs() { notifMarkRead(notifUnread()); document.getElementById('notifPanel').focus({ preventScroll: true }); }
   function notifMarkRead(items) {
@@ -8781,6 +8913,22 @@
       })
       .catch(function () { return 'error'; });
   }
+  // تفعيل الإشعارات: يطلع مرة وحدة بس لكل جهاز — بعدها من الجرس
+  function pushOffer() {
+    let was = '1';
+    try { was = localStorage.getItem('ifco:pushOffer') || ''; } catch (e) {}
+    if (was || !currentAdmin || !pushSupported() || Notification.permission !== 'default' || document.getElementById('reModal') || document.visibilityState !== 'visible') return;
+    try { localStorage.setItem('ifco:pushOffer', '1'); } catch (e) { return; }
+    reModal('<div class="po"><span class="ic warn">' + ic('bell', 26) + '</span><h2 class="x-h2">تفعيل الإشعارات على هذا الجهاز؟</h2></div><div class="x-grid x-g2" style="gap:8px;"><button type="button" class="x-btn" id="poOn">تفعيل</button><button type="button" class="x-btn ghost" onclick="reCloseModal()">لاحقاً</button></div>');
+    document.getElementById('poOn').onclick = function () {
+      reBusyBtn('poOn', 'جارٍ التفعيل...');
+      pushEnable().then(function (r) {
+        reCloseModal();
+        if (r === 'granted') showToast('تفعّلت الإشعارات على هذا الجهاز', 'success');
+        else if (r === 'error') showToast('تعذر التفعيل — تأكد من النت وحاول مرة ثانية', 'error');
+      });
+    };
+  }
   function pushAskIfNeeded(where) {
     if (pushSupported() && Notification.permission === 'default') pushEnable().then(function () { nvRender(where); });
   }
@@ -9816,6 +9964,7 @@
       '<section class="acc-hero" aria-label="معلومات الحساب"><div class="x-row-flex" style="gap:14px;flex-wrap:nowrap;"><span class="x-av acc" style="width:60px;height:60px;border-radius:18px;font-size:26px;">' + esc(initialOf(name)) + '</span>' +
       '<div style="display:flex;flex-direction:column;min-width:0;"><span class="heading-font" style="font-size:20px;font-weight:700;">' + esc(name) + '</span><span style="font-size:13px;color:var(--pine-muted);direction:ltr;text-align:right;">' + esc((currentAdmin && currentAdmin.username) || '') + '</span></div></div>' +
       '<div class="x-grid x-g2" style="gap:10px;"><div class="acc-tile"><span>الصلاحية</span><b>' + esc((currentAdmin && currentAdmin.role) || '') + '</b></div><div class="acc-tile"><span>خط السير</span><b id="accRouteMode">—</b></div></div></section>' +
+      '<div id="mgrBox" hidden></div>' +
       '<section class="x-card flush" aria-label="هذا الجهاز"><div class="x-li"><span class="ic pine" style="width:38px;height:38px;">' + ic('phone', 18) + '</span><div class="x-titles"><span class="t">مسجّل دخول على هذا الجهاز</span><span class="s">' + esc(until) + '</span></div></div>' +
       '<div class="x-li"><span class="ic info" style="width:38px;height:38px;">' + ic('locate', 18) + '</span><div class="x-titles"><span class="t">الموقع (GPS)</span><span class="s" id="accGps"></span></div></div></section>' +
       (isRep() ? '<section class="x-card" aria-labelledby="accPushT" style="gap:10px;"><div class="x-between"><h2 class="x-h2" id="accPushT">تذكيرات الهاتف</h2><span class="x-pill" id="accPushPill"></span></div>' +
@@ -9823,6 +9972,7 @@
       '<div id="accLogoutBox"><button type="button" class="x-btn ghost danger lg block" onclick="accAskLogout()">' + ic('logout', 18) + 'تسجيل الخروج</button></div>' +
       '<span style="text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.3px;">IFCO · Injazaat Aifayhaa Co.</span>';
     accPushRender();
+    loadMyMgr();
     if (navigator.permissions) {
       navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
         const el = document.getElementById('accGps');
