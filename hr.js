@@ -896,15 +896,13 @@
   function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
 
 
-// ═════════════ ملفات الموظف / المتقدم: العقد، المستمسكات، الشهادات، أخرى ═════════════
+// ═════════════ ملفات الموظف: العقد، المستمسكات، الشهادات، أخرى ═════════════
   if (!IC.more) IC.more = '<circle cx="5.5" cy="12" r="1.6" fill="currentColor"></circle><circle cx="12" cy="12" r="1.6" fill="currentColor"></circle><circle cx="18.5" cy="12" r="1.6" fill="currentColor"></circle>';
   if (!IC.upload) IC.upload = '<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5 19h14" stroke-width="1.9" stroke-linecap="round"></path>';
   const PF_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.txt,image/*';
   const PF_MAX = 25 * 1024 * 1024;
   const PF_EXT = /\.(pdf|docx?|xlsx?|jpe?g|png|webp|heic|heif|txt)$/i;
-  const PF_CV = 'السيرة الذاتية';
   const PF_NEED = ['العقد', 'المستمسكات'];
-  const PF_CAND_CATS = ['المستمسكات', 'الشهادات', 'أخرى'];
   let pf = { kind: '', id: '', files: null, err: '', cats: [], storage: false, open: '', del: false, ups: [], seq: 0 };
   function pfErr(c) { return { bad_type: 'نوع الملف مو مدعوم', too_large: 'الملف أكبر من 25 ميغا', no_storage: 'التخزين مو مفعّل', network: 'تعذّر الاتصال بالخادم', not_found: 'الملف مو موجود' }[c] || errText(c); }
   function pfBox(kind, id) { return '<div class="pf" id="pfBox" data-k="' + esc(kind + ':' + id) + '"></div>'; }
@@ -946,13 +944,12 @@
     let h = '<div class="pf-top"><span class="x-label">الملفات</span>' + (files && !pf.err ? '<span class="x-small">' + pfCount(files.length) + '</span>' : '') + '</div>';
     if (!files) { box.innerHTML = h + '<div class="x-loading">جارٍ التحميل...</div>'; return; }
     if (pf.err) { box.innerHTML = h + '<div class="x-alert bad">' + esc(pf.err) + '</div>'; return; }
-    const cats = pf.cats.slice();
-    if (files.some(function (f) { return f.cat === PF_CV; })) cats.push(PF_CV);
+    const cats = pf.cats;
     h += cats.map(function (cat) {
       const list = files.filter(function (f) { return f.cat === cat || (cat === 'أخرى' && cats.indexOf(f.cat) === -1); });
       const ups = pf.ups.filter(function (u) { return u.cat === cat; });
       const need = pf.kind === 'emp' && PF_NEED.indexOf(cat) !== -1 && !list.length && !ups.length;
-      const up = pf.storage && cat !== PF_CV ? '<label class="x-btn ghost sm pf-up">' + ic('upload', 15) + 'رفع<input type="file" multiple accept="' + PF_ACCEPT + '" aria-label="رفع ' + esc(cat) + '" data-c="' + esc(cat) + '" onchange="pfPick(this)"></label>' : '';
+      const up = pf.storage ? '<label class="x-btn ghost sm pf-up">' + ic('upload', 15) + 'رفع<input type="file" multiple accept="' + PF_ACCEPT + '" aria-label="رفع ' + esc(cat) + '" data-c="' + esc(cat) + '" onchange="pfPick(this)"></label>' : '';
       return '<div class="pf-g"><div class="pf-gh"><b>' + esc(cat) + '</b>' + (list.length ? '<span class="n">' + list.length + '</span>' : need ? '<span class="x-pill warn">ناقص</span>' : '') + up + '</div>' +
         (list.length || ups.length ? '<div class="pf-list">' + ups.map(pfUpRow).join('') + list.map(pfRow).join('') + '</div>' : '') + '</div>';
     }).join('');
@@ -960,11 +957,11 @@
   }
   function pfRow(f) {
     const k = pfKind(f.name), id = esc(f.id), open = pf.open === f.id;
-    const sub = [pfSize(f.size), esc(pfWhen(f.at)), esc(f.by), pf.kind === 'emp' && f.kind === 'cand' ? 'من التوظيف' : ''].filter(Boolean).join(' · ');
+    const sub = [pfSize(f.size), esc(pfWhen(f.at)), esc(f.by)].filter(Boolean).join(' · ');
     return '<div class="pf-row' + (open ? ' open' : '') + '"><span class="pf-ic ' + k.t + '">' + k.l + '</span>' +
       '<button type="button" class="pf-main" onclick="pfView(\'' + id + '\')"><b>' + esc(f.name) + '</b><span class="x-small">' + sub + '</span></button>' +
       '<span class="pf-acts"><button type="button" class="icon-btn" aria-label="تحميل ' + esc(f.name) + '" onclick="pfDl(\'' + id + '\', this)">' + ic('download', 16) + '</button>' +
-      (f.cv ? '' : '<button type="button" class="icon-btn" aria-label="خيارات ' + esc(f.name) + '" aria-expanded="' + open + '" onclick="pfMore(\'' + id + '\')">' + ic('more', 16) + '</button>') + '</span></div>' +
+      '<button type="button" class="icon-btn" aria-label="خيارات ' + esc(f.name) + '" aria-expanded="' + open + '" onclick="pfMore(\'' + id + '\')">' + ic('more', 16) + '</button></span></div>' +
       (open ? pfPanel(f) : '');
   }
   function pfPanel(f) {
@@ -972,7 +969,7 @@
       return '<div class="pf-more"><div class="x-alert bad" role="alertdialog" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="x-grow" style="font-weight:600;">حذف «' + esc(f.name) + '» نهائيًا؟</span>' +
         '<button type="button" class="x-btn danger sm" onclick="pfDelete(this)">حذف</button><button type="button" class="x-btn ghost sm" onclick="pfAskDel(false)">إلغاء</button></div></div>';
     }
-    const cats = f.kind === 'cand' ? PF_CAND_CATS : pf.cats;
+    const cats = pf.cats;
     return '<div class="pf-more"><div class="x-field"><label for="pfRn">الاسم</label><input type="text" id="pfRn" class="x-input sm" maxlength="150" value="' + esc(f.name) + '"></div>' +
       '<div class="x-field"><label for="pfCat">التصنيف</label><select id="pfCat" class="x-select sm">' + cats.map(function (c) { return '<option' + (c === f.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
       '<div class="pf-ma"><button type="button" class="x-btn sm" onclick="pfSave(this)">' + ic('check', 16) + 'حفظ</button>' +
@@ -1021,8 +1018,7 @@
   window.pfDropUp = function (uid) { pf.ups = pf.ups.filter(function (u) { return u.id !== uid; }); pfRender(); };
   function pfFind(id) { return (pf.files || []).find(function (f) { return f.id === id; }); }
   function pfLink(f, mode) {
-    const q = f.cv ? 'recCvLink&id=' + encodeURIComponent(f.cv) : 'pfLink&id=' + encodeURIComponent(f.id);
-    return hrGet(q + '&mode=' + mode).then(function (d) { if (d.result !== 'success') throw d.error || 'x'; return d; });
+    return hrGet('pfLink&id=' + encodeURIComponent(f.id) + '&mode=' + mode).then(function (d) { if (d.result !== 'success') throw d.error || 'x'; return d; });
   }
   window.pfView = function (id) {
     const f = pfFind(id);
@@ -1300,7 +1296,7 @@
     head.innerHTML = '<div class="ep-id"><div class="ep-av"><label class="ep-avl" for="epPhoto" aria-label="' + (r.photo ? 'تغيير الصورة' : 'إضافة صورة') + '">' + avHtml(r.name, r.photo, r.disabled || emGone(r) ? 'soft' : '') +
       '<span class="ep-cam" aria-hidden="true">' + ic('camera', 14) + '</span></label><input type="file" id="epPhoto" accept="image/*" hidden onchange="epPhotoPick(this)">' +
       (r.photo ? '<button type="button" class="ep-avdel" aria-label="حذف الصورة" onclick="epPhotoDel(this)">' + ic('trash', 13) + '</button>' : '') + '</div><div class="t"><h2>' + esc(r.name) + '</h2>' +
-      '<span class="x-small">' + esc(sub) + (r.hireDate ? ' · من ' + esc(rcYmdText(r.hireDate)) : '') + ' · <bdi dir="ltr">' + esc(r.username) + '</bdi></span><div class="ep-pills">' + pills + '</div></div></div>' +
+      '<span class="x-small">' + esc(sub) + (r.hireDate ? ' · من ' + esc(ymdText(r.hireDate)) : '') + ' · <bdi dir="ltr">' + esc(r.username) + '</bdi></span><div class="ep-pills">' + pills + '</div></div></div>' +
       (p ? '<span class="x-label ep-kh">' + esc(monthLabel(cur)) + '</span>' : '') + '<div class="ep-k">' + k + '</div>';
   }
   // صورة الموظف: تنقص مربع من الوسط 320px JPEG بالمتصفح وبعدين تنرفع
@@ -1464,7 +1460,7 @@
     if (B.adj && B.adj.length) {
       h += '<div class="x-list">' + B.adj.map(function (a) {
         return '<div class="x-li"><span class="ic neutral">' + ic('sliders', 18) + '</span><div class="x-titles"><span class="t">الرصيد صار ' + lvNum(a.bal) + ' يوم</span>' +
-          '<span class="s">' + [lvSigned(a.d), esc(a.by), esc(a.at ? rcYmdText(a.at.slice(0, 10)) : ''), esc(a.note)].filter(Boolean).join(' · ') + '</span></div></div>';
+          '<span class="s">' + [lvSigned(a.d), esc(a.by), esc(a.at ? ymdText(a.at.slice(0, 10)) : ''), esc(a.note)].filter(Boolean).join(' · ') + '</span></div></div>';
       }).join('') + '</div>';
     }
     return h + '</section>';
@@ -1514,7 +1510,7 @@
     else {
       h += '<div class="x-list">' + L.map(function (x) {
         const st = lvTone(x.status);
-        const when = !x.to || x.to === x.from ? rcYmdText(x.from) : rcYmdText(x.from) + ' ← ' + rcYmdText(x.to);
+        const when = !x.to || x.to === x.from ? ymdText(x.from) : ymdText(x.from) + ' ← ' + ymdText(x.to);
         const k = 'R' + (parseInt(x.rowNumber, 10) || 0), can = canDecideLeaves() && x.rowNumber, rej = st[0] === 'bad';
         const open = can && !rej && em.p.lvEd === k, del = can && em.p.lvDel === k;
         const lv = { src: 'R', id: x.rowNumber, name: em.p.lvName || '', type: x.type || 'إجازة', duration: x.duration, from: x.from, to: x.to || x.from, reason: x.reason };
@@ -1547,11 +1543,11 @@
     const e = em.p.edit, open = e && e.id === x.id, ret = em.p.ret === x.id, id = esc(x.id);
     const tone = x.kind === 'pen' ? ER_TONE[x.cat] || 'neutral' : x.status === 'back' ? 'good' : 'info';
     const icon = x.kind === 'pen' ? 'flag' : ER_ICON[x.cat] || 'box';
-    const meta = [x.kind === 'cus' ? esc(x.cat) : '', esc(rcYmdText(x.date)), x.num ? (x.kind === 'pen' ? 'رقم ' : '') + '<bdi dir="ltr">' + esc(x.num) + '</bdi>' : '', esc(x.by)].filter(Boolean).join(' · ');
+    const meta = [x.kind === 'cus' ? esc(x.cat) : '', esc(ymdText(x.date)), x.num ? (x.kind === 'pen' ? 'رقم ' : '') + '<bdi dir="ltr">' + esc(x.num) + '</bdi>' : '', esc(x.by)].filter(Boolean).join(' · ');
     const pill = x.kind === 'pen' ? '<span class="x-pill ' + tone + '">' + esc(x.cat) + '</span>' : x.status === 'back' ? '<span class="x-pill good">مرجعة</span>' : '<span class="x-pill info">مستلمة</span>';
     let h = '<div class="er-row' + (open || ret ? ' open' : '') + (x.status === 'back' ? ' done' : '') + '"><span class="ic ' + tone + '">' + ic(icon, 18) + '</span>' +
       '<div class="er-main"><b>' + esc(x.title) + '</b><span class="x-small">' + meta + '</span>' + (x.details ? '<span class="d">' + esc(x.details) + '</span>' : '') +
-      (x.status === 'back' ? '<span class="x-small back">' + ic('check', 13) + 'رجعت ' + esc(rcYmdText(x.backDate)) + (x.backNote ? ' · ' + esc(x.backNote) : '') + '</span>' : '') + '</div>' +
+      (x.status === 'back' ? '<span class="x-small back">' + ic('check', 13) + 'رجعت ' + esc(ymdText(x.backDate)) + (x.backNote ? ' · ' + esc(x.backNote) : '') + '</span>' : '') + '</div>' +
       '<div class="er-side">' + pill +
       (x.file ? '<button type="button" class="icon-btn" aria-label="' + esc(x.file.name) + '" title="' + esc(x.file.name) + '" onclick="erOpen(\'' + id + '\')">' + ic('doc', 16) + '</button>' : '') +
       (x.kind === 'cus' && x.status === 'held' ? '<button type="button" class="x-btn ghost sm" aria-pressed="' + ret + '" onclick="erRet(\'' + id + '\')">' + ic('refresh', 15) + 'إرجاع</button>' : '') +
@@ -1560,7 +1556,7 @@
     if (ret) {
       h += '<div class="er-pnl"><div class="er-form"><div class="x-field"><label for="erBackD">تاريخ الإرجاع</label><input type="date" id="erBackD" class="x-input sm" value="' + getTodayDateStr() + '"></div>' +
         '<div class="x-field"><label for="erBackN">ملاحظة</label><input type="text" id="erBackN" class="x-input sm" maxlength="300"></div></div>' +
-        '<div class="rc-acts"><button type="button" class="x-btn sm" id="erBackBtn" onclick="erReturn()">' + ic('check', 16) + 'تأكيد الإرجاع</button><button type="button" class="x-btn ghost sm" onclick="erRet(\'\')">إلغاء</button></div></div>';
+        '<div class="hr-acts"><button type="button" class="x-btn sm" id="erBackBtn" onclick="erReturn()">' + ic('check', 16) + 'تأكيد الإرجاع</button><button type="button" class="x-btn ghost sm" onclick="erRet(\'\')">إلغاء</button></div></div>';
     }
     return h;
   }
@@ -1581,7 +1577,7 @@
       h += '<div class="x-alert bad" role="alertdialog" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="x-grow" style="font-weight:600;">حذف «' + esc(x.title) + '» نهائيًا؟</span>' +
         '<button type="button" class="x-btn danger sm" onclick="erDelete(this)">حذف</button><button type="button" class="x-btn ghost sm" onclick="erAskDel(\'\')">إلغاء</button></div>';
     }
-    h += '<div class="rc-acts"><button type="button" class="x-btn sm" id="erBtn" onclick="erSave()">' + ic('check', 16) + '<span>حفظ</span></button><button type="button" class="x-btn ghost sm" onclick="erEdit(\'\')">إلغاء</button>' +
+    h += '<div class="hr-acts"><button type="button" class="x-btn sm" id="erBtn" onclick="erSave()">' + ic('check', 16) + '<span>حفظ</span></button><button type="button" class="x-btn ghost sm" onclick="erEdit(\'\')">إلغاء</button>' +
       (x && x.kind === 'cus' && x.status === 'back' ? '<button type="button" class="x-btn ghost sm" onclick="erUndo(this)">' + ic('refresh', 15) + 'إلغاء الإرجاع</button>' : '') +
       (x ? '<button type="button" class="x-btn ghost sm danger" onclick="erAskDel(\'' + esc(x.id) + '\')">' + ic('trash', 15) + 'حذف</button>' : '') + '</div>';
     return h;
@@ -1694,7 +1690,7 @@
       h += '<div class="x-alert bad" role="alertdialog" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="x-grow" style="font-weight:600;">إلغاء ترك العمل لـ' + esc(r.name) + '؟</span>' +
         '<button type="button" class="x-btn danger sm" onclick="olClear(this)">إلغاء ترك العمل</button><button type="button" class="x-btn ghost sm" onclick="emAsk(\'\')">رجوع</button></div>';
     }
-    h += '<div class="rc-acts"><button type="button" class="x-btn" id="olBtn" onclick="olSave()">' + ic('check', 18) + 'حفظ</button>' +
+    h += '<div class="hr-acts"><button type="button" class="x-btn" id="olBtn" onclick="olSave()">' + ic('check', 18) + 'حفظ</button>' +
       (r.left && em.confirm !== 'clr' ? '<button type="button" class="x-btn ghost danger" onclick="emAsk(\'clr\')">' + ic('refresh', 16) + 'إلغاء ترك العمل</button>' : '') + '</div></section>';
     h += '<section class="x-card flush" aria-labelledby="olCT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="olCT">قائمة التسليم</h2></div><div class="x-list ep-chk">';
     h += held === null ? olItem(null, 'box', 'العهد', R === null ? 'تعذّر التحميل' : 'جارٍ التحميل...') :
@@ -1709,7 +1705,7 @@
     }
     const fc = em.p.files;
     h += olItem(fc ? true : null, 'folder', 'الملفات', fc === undefined ? 'جارٍ التحميل...' : fc === null ? 'تعذّر التحميل' : fc ? pfCount(fc) + ' · محفوظة' : pfCount(0), '<button type="button" class="x-btn ghost sm" onclick="epTab(\'files\')">الملفات</button>');
-    h += r.left ? olItem(true, 'calendar', 'آخر يوم', esc(rcYmdText(r.left)) + (r.leftReason ? ' · ' + esc(r.leftReason) : '')) : olItem(null, 'calendar', 'آخر يوم', '—');
+    h += r.left ? olItem(true, 'calendar', 'آخر يوم', esc(ymdText(r.left)) + (r.leftReason ? ' · ' + esc(r.leftReason) : '')) : olItem(null, 'calendar', 'آخر يوم', '—');
     return h + '</div></section></div>';
   }
   window.olSave = function () {
@@ -2598,828 +2594,17 @@
     }).catch(function () { if (my.month === month) box.innerHTML = ''; });
   }
   // ═════════════ أدوات للنماذج ═════════════
-  function atText(iso) {
-    const d = new Date(iso);
-    if (isNaN(d)) return '';
-    return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  }
+  // مشتركة بين ملف الموظف والهيكل والحضور
+  IC.doc = '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z" stroke-width="1.8" stroke-linejoin="round"></path><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>';
+  IC.pen = '<path d="M4 20l1-4.5L15.5 5a2 2 0 012.8 0l.7.7a2 2 0 010 2.8L8.5 19 4 20z" stroke-width="1.8" stroke-linejoin="round"></path><path d="M13.5 7l3.5 3.5" stroke-width="1.8"></path>';
+  function ymdText(ymd) { if (!ymd) return ''; const d = dateFromYmd(ymd); return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+  css.textContent += '.hr-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hr-acts .x-btn.block{flex:1 1 auto}';
   function segHtml(id, label, opts, val) {
     return '<div class="x-field"><span class="x-label" id="' + id + 'L">' + label + '</span><div class="x-seg full" id="' + id + '" role="tablist" aria-labelledby="' + id + 'L">' + opts.map(function (o) {
       const on = String(val) === o[0];
       return '<button type="button" role="tab" data-k="' + o[0] + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + ' onclick="emKind(this)">' + o[1] + '</button>';
     }).join('') + '</div></div>';
   }
-  function swOn(id) { const el = document.getElementById(id); return el && el.getAttribute('aria-checked') === 'true' ? '1' : '0'; }
-
-  // ═════════════ التوظيف والمقابلات (الموارد البشرية والإدارة) + مقابلاتي (أي مقابل) ═════════════
-  const rcCss = document.createElement('style');
-  rcCss.textContent = [
-    '.rc-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 20px 10px}',
-    '.rc-tools .x-search{flex:1 1 200px}',
-    '.rc-tools .x-select{flex:0 1 220px;width:auto}',
-    '.rc-tabs{width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}',
-    '.rc-chips{padding:0 20px 12px;flex-wrap:wrap;overflow:visible}',
-    '.rc-row{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:11px 20px;border:0;border-bottom:1px solid var(--row-line);background:none;font:inherit;color:inherit;text-align:right;cursor:pointer}',
-    '.rc-row:hover,.rc-row[aria-expanded="true"]{background:var(--field-bg)}',
-    '.rc-row[aria-expanded="true"]{border-bottom-color:transparent}',
-    '.rc-row .x-av{width:40px;height:40px;font-size:16px}',
-    '.rc-row.iv{grid-template-columns:52px minmax(0,1fr) auto auto}',
-    '.rc-time{font-family:var(--font-heading);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);text-align:center}',
-    '.rc-mid{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}',
-    '.rc-nx{display:inline-flex;align-items:center;gap:4px}',
-    '.rc-sc{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;color:var(--muted)}',
-    '.rc-sc b{font-family:var(--font-heading);font-size:15px;font-weight:800;color:var(--ink)}',
-    '.rc-sc small{font-size:11px;font-weight:700;color:var(--muted)}',
-    '.rc-dim{color:var(--muted-2)}',
-    '.rc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-    '.rc-up{position:relative;overflow:hidden;cursor:pointer}',
-    '.rc-up input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}',
-    '.rc-up:focus-within{box-shadow:0 0 0 4px var(--accent-ring)}',
-    '.rc-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
-    '.rc-acts .x-btn.block{flex:1 1 auto}',
-    '.rc-acts .rc-danger{margin-inline-start:auto}',
-    '.x-btn.ghost.rc-danger{color:var(--bad-fg)}',
-    '.rc-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
-    '.rc-form .full{grid-column:1/-1}',
-    '.rc-offer{display:flex;gap:8px;flex-wrap:wrap}',
-    '.rc-offer>span{display:flex;flex-direction:column;gap:1px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:140px}',
-    '.rc-offer b{font-family:var(--font-heading);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}',
-    '.rc-sec{display:flex;flex-direction:column;gap:8px}',
-    '.rc-iv{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}',
-    '.rc-ivh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-    '.rc-ivh>b{font-size:14px;font-weight:800}',
-    '.rc-ivs{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto}',
-    '.rc-who{display:inline-flex;align-items:center;gap:4px}',
-    '.rc-scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}',
-    '.rc-s{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--field-bg);border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;color:var(--ink-2)}',
-    '.rc-dots{display:inline-flex;gap:3px;direction:ltr}',
-    '.rc-dots i{width:8px;height:8px;border-radius:50%;background:var(--line-3)}',
-    '.rc-dots i.on{background:var(--accent)}',
-    '.rc-notes{font-size:13.5px;white-space:pre-wrap;color:var(--ink)}',
-    '.rc-eval{display:flex;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--row-line)}',
-    '.rc-crit{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:10px}',
-    '.rc-log{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}',
-    '.rc-log b{color:var(--ink-2)}',
-    '.rc-day{padding:12px 20px 6px;font-size:12px;font-weight:800;color:var(--muted-2);border-bottom:1px solid var(--line-3)}',
-    '.rc-file{display:flex;align-items:center;gap:8px;min-width:0}',
-    '.rc-file .nm{font-size:12.5px;font-weight:600;color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.rc-stg{display:flex;gap:6px;flex-wrap:wrap}',
-    '@media (max-width:760px){',
-    '.rc-tools{padding:4px 14px 10px}',
-    '.rc-tools .x-select{flex:1 1 100%}',
-    '.rc-chips{padding:0 14px 12px;flex-wrap:nowrap;overflow-x:auto}',
-    '.rc-tabs{width:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}',
-    '.rc-row{grid-template-columns:36px minmax(0,1fr) auto;row-gap:6px;padding:11px 14px}',
-    '.rc-row .x-av{width:36px;height:36px;font-size:15px}',
-    '.rc-row.iv{grid-template-columns:46px minmax(0,1fr) auto}',
-    '.rc-row .rc-mid{grid-column:2/span 2;grid-row:2}',
-    '.rc-row .rc-mid:empty{display:none}',
-    '.rc-row .ab-st{grid-column:3;grid-row:1}',
-    '.rc-form{grid-template-columns:1fr}',
-    '.rc-crit{grid-template-columns:1fr;gap:4px}',
-    '.rc-day{padding:12px 14px 6px}',
-    '}'
-  ].join('');
-  document.head.appendChild(rcCss);
-  IC.star = '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" stroke-width="1.7" stroke-linejoin="round"></path>';
-  IC.brief = '<rect x="3.5" y="7" width="17" height="12.5" rx="2.2" stroke-width="1.8"></rect><path d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M3.5 12.5h17" stroke-width="1.8"></path>';
-  IC.doc = '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z" stroke-width="1.8" stroke-linejoin="round"></path><path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>';
-  IC.pen = '<path d="M4 20l1-4.5L15.5 5a2 2 0 012.8 0l.7.7a2 2 0 010 2.8L8.5 19 4 20z" stroke-width="1.8" stroke-linejoin="round"></path><path d="M13.5 7l3.5 3.5" stroke-width="1.8"></path>';
-  if (!IC.upload) IC.upload = '<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5 19h14" stroke-width="1.9" stroke-linecap="round"></path>';
-
-  const RC_FLOW = ['تقديم', 'فرز', 'مقابلة', 'عرض'];
-  const RC_OFFER = 'عرض';
-  const RC_HIRED = 'تعيين';
-  const RC_REJ = 'رفض';
-  const RC_SCHED = 'مجدولة';
-  const RC_DONE = 'تمت';
-  const RC_NOSHOW = 'لم يحضر';
-  const RC_CANCEL = 'ألغيت';
-  const RC_TONE = { 'تقديم': 'outline', 'فرز': 'info', 'مقابلة': 'warn', 'عرض': 'pine', 'تعيين': 'good', 'رفض': 'bad' };
-  const RC_IVT = { 'مجدولة': 'info', 'تمت': 'good', 'لم يحضر': 'bad', 'ألغيت': 'neutral' };
-  const RC_RECT = { 'تعيين': 'good', 'ممكن': 'warn', 'رفض': 'bad' };
-  const RC_KINDS = ['حضوري', 'هاتف', 'أونلاين'];
-  const RC_RECS = ['تعيين', 'ممكن', 'رفض'];
-  const RC_SOURCES = ['إعلان', 'توصية', 'مباشر', 'أخرى'];
-  const RC_TABS = [['cands', 'المتقدمين'], ['ivs', 'المقابلات'], ['jobs', 'الوظائف']];
-  const RC_SF = [['active', 'قيد المتابعة'], ['تقديم', 'تقديم'], ['فرز', 'فرز'], ['مقابلة', 'مقابلة'], ['عرض', 'عرض'], ['تعيين', 'تعيين'], ['رفض', 'رفض'], ['all', 'الكل']];
-  const RC_IF = [['up', 'القادمة'], ['due', 'بانتظار التقييم'], ['done', 'المنتهية'], ['mine', 'مقابلاتي']];
-  const RM_F = RC_IF.slice(0, 3);
-  const RC_CV_ACCEPT = '.pdf,.doc,.docx,.jpg,.jpeg,.png,.webp';
-  let rc = { tab: 'cands', d: null, open: '', sub: '', job: '', sf: 'active', q: '', ivf: 'up', iopen: '', jopen: '', dept: '', iq: '' };
-  let rm = { d: null, f: '', open: '', sub: '', q: '' };
-
-  function rcX() { return document.getElementById('rmList') ? rm : rc; }
-  function rcRe() { if (rcX() === rm) rmRender(); else rcRender(); }
-  function rcReload() { return rcX() === rm ? rmLoad() : rcLoad(); }
-  function rcErr(code) {
-    return {
-      duplicate: 'المتقدم مسجّل على نفس الوظيفة', bad_type: 'السيرة لازم PDF أو Word أو صورة', too_large: 'الملف أكبر من 10 ميغا', no_storage: 'التخزين مو مفعّل',
-      hired: 'المتقدم متعيّن', rejected: 'المتقدم مرفوض', locked: 'المقابلة منتهية', not_found: 'غير موجود', username_taken: 'اسم المستخدم مستخدم',
-      name_taken: 'الاسم موجود بالموظفين', network: 'تعذّر الاتصال بالخادم'
-    }[code] || errText(code);
-  }
-  function rcPad(n) { return String(n).padStart(2, '0'); }
-  function rcYmd(d) { return d.getFullYear() + '-' + rcPad(d.getMonth() + 1) + '-' + rcPad(d.getDate()); }
-  function rcAddDays(ymd, n) { const d = dateFromYmd(ymd); d.setDate(d.getDate() + n); return rcYmd(d); }
-  function rcLocalYmd(iso) { const d = new Date(iso); return isNaN(d) ? '' : rcYmd(d); }
-  function rcDayLabel(ymd, now) {
-    const t = now.slice(0, 10);
-    if (ymd === t) return 'اليوم';
-    if (ymd === rcAddDays(t, 1)) return 'باچر';
-    if (ymd === rcAddDays(t, -1)) return 'أمس';
-    const d = dateFromYmd(ymd);
-    return AR_DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
-  }
-  function rcWhen(at, now) { return esc(rcDayLabel(at.slice(0, 10), now)) + ' · <bdi dir="ltr">' + esc(at.slice(11, 16)) + '</bdi>'; }
-  function rcDate(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''); }
-  function rcYmdText(ymd) { if (!ymd) return ''; const d = dateFromYmd(ymd); return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
-  function rcPill(tone, t) { return '<span class="x-pill ' + (tone || 'outline') + '">' + esc(t) + '</span>'; }
-  function rcScore(v) { return v ? '<span class="rc-sc" title="التقييم">' + ic('star', 13) + '<b>' + Number(v).toFixed(1) + '</b><small>/5</small></span>' : ''; }
-  function rcIvState(iv, now) { return iv.status === RC_SCHED && iv.at < now ? ['warn', 'بانتظار التقييم'] : [RC_IVT[iv.status], iv.status]; }
-  function rcActive(c) { return !!c && c.stage !== RC_HIRED && c.stage !== RC_REJ; }
-  function rcCandOf(id) { return ((rc.d && rc.d.cands) || []).find(function (c) { return c.id === id; }) || null; }
-  function rcJobOf(id) { return ((rc.d && rc.d.jobs) || []).find(function (j) { return j.id === id; }) || null; }
-  function rcIvsOf(cid) { return rc.d.ivs.filter(function (iv) { return iv.cand === cid; }).sort(function (a, b) { return b.at.localeCompare(a.at); }); }
-  function rcAvgOf(cid) {
-    const done = rcIvsOf(cid).filter(function (iv) { return iv.status === RC_DONE && iv.avg; });
-    return done.length ? Math.round(done.reduce(function (s, iv) { return s + iv.avg; }, 0) / done.length * 10) / 10 : 0;
-  }
-  function rcNextOf(cid) { return rcIvsOf(cid).filter(function (iv) { return iv.status === RC_SCHED; }).sort(function (a, b) { return a.at.localeCompare(b.at); })[0] || null; }
-  function rcCvOk(f) { if (!f) return ''; if (f.size > 10 * 1024 * 1024) return 'too_large'; return /\.(pdf|docx?|jpe?g|png|webp)$/i.test(f.name || '') ? '' : 'bad_type'; }
-  function rcPost(fields, okMsg, btn) {
-    if (btn) btn.disabled = true;
-    return attPost(fields).then(function (d) {
-      if (btn) btn.disabled = false;
-      if (d.result !== 'success') { showToast(rcErr(d.error), 'error'); return null; }
-      if (okMsg) showToast(okMsg, 'success');
-      return d;
-    }).catch(function () { if (btn) btn.disabled = false; showToast('تعذّر الاتصال بالخادم', 'error'); return null; });
-  }
-  // رفع ملف السيرة (مع نسبة التقدّم)
-  function rcSend(fields, file, onPct) {
-    return new Promise(function (resolve) {
-      const body = new FormData();
-      body.append('username', (currentAdmin && currentAdmin.username) || '');
-      body.append('password', (currentAdmin && currentAdmin.pass) || '');
-      Object.keys(fields).forEach(function (k) { if (fields[k] != null) body.append(k, fields[k]); });
-      if (file) body.append('cv', file, file.name);
-      const x = new XMLHttpRequest();
-      x.open('POST', WEB_APP_URL);
-      if (onPct) x.upload.onprogress = function (e) { if (e.lengthComputable) onPct(Math.round(e.loaded / e.total * 100)); };
-      x.onload = function () { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} resolve(d.result ? d : { result: 'error', error: 'x' }); };
-      x.onerror = function () { resolve({ result: 'error', error: 'network' }); };
-      x.send(body);
-    });
-  }
-  function rcIn(id, label, v, attrs, cls) {
-    return '<div class="x-field' + (cls ? ' ' + cls : '') + '"><label for="' + id + '">' + label + '</label><input id="' + id + '" class="x-input sm" value="' + esc(v == null ? '' : v) + '"' + (attrs || '') + '></div>';
-  }
-  function rcTa(id, label, v, cls) {
-    return '<div class="x-field' + (cls ? ' ' + cls : '') + '"><label for="' + id + '">' + label + '</label><textarea id="' + id + '" class="x-textarea" maxlength="3000">' + esc(v || '') + '</textarea></div>';
-  }
-  function rcSel(id, label, opts, v, cls) {
-    return '<div class="x-field' + (cls ? ' ' + cls : '') + '"><label for="' + id + '">' + label + '</label><select id="' + id + '" class="x-select sm">' + opts.map(function (o) {
-      return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
-    }).join('') + '</select></div>';
-  }
-  function rcFileBtn(id, label, onchange) {
-    return '<label class="x-btn ghost sm rc-up">' + ic('upload', 15) + '<span id="' + id + 'L">' + label + '</span><input type="file" id="' + id + '" accept="' + RC_CV_ACCEPT + '" onchange="' + onchange + '"></label>';
-  }
-  function rcActs(saveId, saveLabel, saveFn) {
-    return '<div class="rc-acts"><button type="button" class="x-btn sm" id="' + saveId + '" onclick="' + saveFn + '">' + ic('check', 16) + saveLabel + '</button>' +
-      '<button type="button" class="x-btn ghost sm" onclick="rcSub(\'\')">إلغاء</button></div>';
-  }
-  function rcPhone(p) { return p ? '<a class="x-btn ghost sm" href="tel:' + esc(String(p).replace(/[^\d+]/g, '')) + '">' + ic('call', 15) + '<bdi dir="ltr">' + esc(p) + '</bdi></a>' : ''; }
-  window.rcSub = function (s) { const X = rcX(); X.sub = s && X.sub === s ? '' : s; rcRe(); };
-
-  // ── الصفحة ──
-  window.buildRecruit = function () {
-    rc.open = ''; rc.sub = ''; rc.iopen = ''; rc.jopen = ''; rc.q = ''; rc.dept = ''; rc.iq = ''; rc.d = null;
-    setPage('التوظيف', '');
-    document.getElementById('adminContent').innerHTML = '<div class="x-seg rc-tabs" id="rcTabs" role="tablist" aria-label="التوظيف"></div><div id="rcBody" class="x-stack"><div class="x-loading">جارٍ التحميل...</div></div>';
-    rcTabsHtml();
-    rcLoad();
-  };
-  function rcTabsHtml() {
-    const el = document.getElementById('rcTabs');
-    if (el) el.innerHTML = RC_TABS.map(function (x) {
-      const on = x[0] === rc.tab;
-      return '<button type="button" role="tab" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + ' onclick="rcTab(\'' + x[0] + '\')">' + x[1] + '</button>';
-    }).join('');
-  }
-  window.rcTab = function (t) { rc.tab = t; rc.open = ''; rc.sub = ''; rc.iopen = ''; rc.jopen = ''; rcTabsHtml(); rcRender(); };
-  function rcFail(msg) {
-    const body = document.getElementById('rcBody');
-    if (!body) return;
-    body.removeAttribute('data-tab');
-    body.innerHTML = '<div class="x-alert bad">' + msg + '</div>';
-  }
-  function rcLoad() {
-    return hrGet('recBoard').then(function (d) {
-      if (!document.getElementById('rcBody')) return;
-      if (d.result !== 'success') { rcFail(rcErr(d.error)); return; }
-      rc.d = d;
-      rcRender();
-    }).catch(function () { rcFail('تعذّر الاتصال بالخادم'); });
-  }
-  function rcRender() {
-    const body = document.getElementById('rcBody');
-    if (!body || !rc.d) return;
-    if (body.getAttribute('data-tab') !== rc.tab) { body.setAttribute('data-tab', rc.tab); rcShell(body); }
-    if (rc.tab === 'cands') rcCands(); else if (rc.tab === 'ivs') rcIvs(); else rcJobs();
-  }
-  function rcShell(body) {
-    if (rc.tab === 'cands') {
-      body.innerHTML = '<div class="x-grid x-g4" id="rcKpis"></div>' +
-        '<div class="x-cols users-cols"><section class="x-card flush" aria-labelledby="rcT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="rcT">المتقدمين</h2><span class="meta" id="rcMeta"></span></div>' +
-        '<div class="rc-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="rcQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="rcSearch(this.value)"></div>' +
-        '<select id="rcJobF" class="x-select sm" aria-label="الوظيفة" onchange="rcSetJob(this.value)"></select></div>' +
-        '<div class="x-chips rc-chips rc-depts" id="rcDF"></div><div class="x-chips rc-chips" id="rcSF"></div><div id="rcList"></div></section>' +
-        '<div class="x-stack"><section class="x-card" aria-labelledby="rnT" id="rcNew"></section></div></div>';
-      document.getElementById('rcQ').value = rc.q;
-      rcNewForm();
-    } else if (rc.tab === 'ivs') {
-      body.innerHTML = '<section class="x-card flush" aria-labelledby="riT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="riT">المقابلات</h2><span class="meta" id="riMeta"></span></div>' +
-        '<div class="rc-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="riQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="rcIvSearch(this.value)"></div></div>' +
-        '<div class="x-chips rc-chips" id="riF"></div><div id="riList"></div></section>';
-      document.getElementById('riQ').value = rc.iq;
-    } else {
-      body.innerHTML = '<div class="x-cols users-cols"><section class="x-card flush" aria-labelledby="rjT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="rjT">الوظائف</h2><span class="meta" id="rjMeta"></span></div><div id="rjList"></div></section>' +
-        '<div class="x-stack"><section class="x-card" aria-labelledby="rjNewT" id="rjNew">' + rcJobForm(null) + '</section></div></div>';
-    }
-  }
-
-  // ── المتقدمين ──
-  function rcStageMatch(c, f) { return f === 'all' ? true : f === 'active' ? rcActive(c) : c.stage === f; }
-  function rcHiredYmd(c) { const e = (c.log || []).filter(function (x) { return x.t === RC_HIRED; }).pop(); return e ? rcLocalYmd(e.at) : ''; }
-  function rcCands() {
-    const d = rc.d, now = d.now, mo = now.slice(0, 7);
-    if (rc.job && !rcJobOf(rc.job)) rc.job = '';
-    const k = [
-      ['وظائف مفتوحة', d.jobs.filter(function (j) { return j.open; }).length],
-      ['قيد المتابعة', d.cands.filter(rcActive).length],
-      ['مقابلات قادمة', d.ivs.filter(function (iv) { return iv.status === RC_SCHED && iv.at >= now; }).length],
-      ['تعيين هذا الشهر', d.cands.filter(function (c) { return c.stage === RC_HIRED && rcHiredYmd(c).slice(0, 7) === mo; }).length]
-    ];
-    document.getElementById('rcKpis').innerHTML = k.map(function (x) { return '<div class="x-kpi"><span class="l">' + x[0] + '</span><span class="n">' + x[1] + '</span></div>'; }).join('');
-    // الأقسام من الوظائف: تقسيم المتقدمين حسب القسم اللي قدّموا عليه
-    const dname = function (j) { return (j && j.dept) || 'بدون قسم'; };
-    const deptOf = function (c) { return dname(rcJobOf(c.job)); };
-    const depts = [];
-    d.jobs.forEach(function (j) { const n = dname(j); if (depts.indexOf(n) === -1) depts.push(n); });
-    d.cands.forEach(function (c) { const n = deptOf(c); if (depts.indexOf(n) === -1) depts.push(n); });
-    depts.sort(function (a, b) { return a === 'بدون قسم' ? 1 : b === 'بدون قسم' ? -1 : a.localeCompare(b, 'ar'); });
-    if (rc.dept && depts.indexOf(rc.dept) === -1) rc.dept = '';
-    const jobs = d.jobs.filter(function (j) { return !rc.dept || dname(j) === rc.dept; });
-    if (rc.job && !jobs.some(function (j) { return j.id === rc.job; })) rc.job = '';
-    document.getElementById('rcJobF').innerHTML = '<option value="">كل الوظائف</option>' + jobs.slice().sort(function (a, b) { return (b.open - a.open) || a.title.localeCompare(b.title, 'ar'); }).map(function (j) {
-      return '<option value="' + esc(j.id) + '"' + (j.id === rc.job ? ' selected' : '') + '>' + esc(j.title + (j.open ? '' : ' · مغلقة')) + '</option>';
-    }).join('');
-    // البحث يشمل كل المراحل (حتى المرفوضين والمتعيّنين)
-    const q = rc.q.toLowerCase(), qd = q.replace(/\D/g, '');
-    const qm = function (c) {
-      if (!q) return true;
-      const j = rcJobOf(c.job);
-      return (c.name + ' ' + c.phone + ' ' + (j ? j.title + ' ' + j.dept : '') + ' ' + c.source + ' ' + c.reason).toLowerCase().indexOf(q) !== -1 ||
-        (qd.length >= 4 && String(c.phone || '').replace(/\D/g, '').indexOf(qd) !== -1);
-    };
-    const sf = q ? 'all' : rc.sf;
-    document.getElementById('rcDF').innerHTML = depts.length > 1 ? [''].concat(depts).map(function (x) {
-      const n = d.cands.filter(function (c) { return (!x || deptOf(c) === x) && rcStageMatch(c, sf) && qm(c); }).length;
-      const on = rc.dept === x;
-      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-d="' + esc(x) + '" onclick="rcSetDept(this.getAttribute(\'data-d\'))">' + esc(x || 'كل الأقسام') + '<span class="n">' + n + '</span></button>';
-    }).join('') : '';
-    const inJob = d.cands.filter(function (c) { return (!rc.dept || deptOf(c) === rc.dept) && (!rc.job || c.job === rc.job); });
-    document.getElementById('rcSF').innerHTML = RC_SF.map(function (f) {
-      const n = inJob.filter(function (c) { return rcStageMatch(c, f[0]) && qm(c); }).length;
-      const on = sf === f[0];
-      if (!n && !on && f[0] !== 'active' && f[0] !== 'all') return '';
-      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="rcSetSF(\'' + f[0] + '\')">' + f[1] + '<span class="n">' + n + '</span></button>';
-    }).join('');
-    const rows = inJob.filter(function (c) { return rcStageMatch(c, sf) && qm(c); })
-      .sort(function (a, b) { return (b.updated || b.at || '').localeCompare(a.updated || a.at || ''); });
-    document.getElementById('rcMeta').textContent = rows.length + ' متقدم';
-    let lh = '';
-    if (!rows.length) lh = '<div class="x-empty plain">ما أكو متقدمين</div>';
-    else if (!rc.dept && depts.length > 1) {
-      depts.forEach(function (x) {
-        const g = rows.filter(function (c) { return deptOf(c) === x; });
-        if (g.length) lh += '<div class="rc-day rc-dh" role="heading" aria-level="3"><b>' + esc(x) + '</b><span>' + g.length + '</span></div>' + g.map(rcRow).join('');
-      });
-    } else lh = rows.map(rcRow).join('');
-    document.getElementById('rcList').innerHTML = lh;
-    if (rc.open) pfMount('cand', rc.open);
-    rcNewJobs();
-  }
-  window.rcSearch = function (v) { rc.q = String(v || '').trim(); rc.open = ''; rcCands(); };
-  window.rcSetJob = function (v) { rc.job = v; rc.open = ''; rcCands(); };
-  window.rcSetSF = function (f) { rc.sf = f; rc.open = ''; if (rc.q) { rc.q = ''; const q = document.getElementById('rcQ'); if (q) q.value = ''; } rcCands(); };
-  function rcRow(c) {
-    const open = rc.open === c.id;
-    const j = rcJobOf(c.job);
-    const sub = [j ? j.title : '', c.source, rcDate(c.at)].filter(Boolean).join(' · ');
-    const nx = rcActive(c) ? rcNextOf(c.id) : null;
-    return '<button type="button" class="rc-row" aria-expanded="' + open + '" onclick="rcToggle(\'' + c.id + '\')">' +
-      '<span class="x-av' + (rcActive(c) ? '' : ' soft') + '">' + esc(initial(c.name)) + '</span>' +
-      '<span class="ab-who"><b>' + esc(c.name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
-      '<span class="rc-mid">' + (nx ? '<span class="rc-nx">' + ic('calendar', 14) + rcWhen(nx.at, rc.d.now) + '</span>' : '') + rcScore(rcAvgOf(c.id)) + '</span>' +
-      '<span class="ab-st">' + rcPill(RC_TONE[c.stage], c.stage) + '</span></button>' +
-      (open ? '<div class="ab-det">' + rcDetail(c) + '</div>' : '');
-  }
-  window.rcToggle = function (id) { rc.open = rc.open === id ? '' : id; rc.sub = ''; rcCands(); };
-  function rcBtn(s, label, danger) {
-    const on = rc.sub === s;
-    return '<button type="button" class="x-btn sm' + (on ? '' : ' ghost') + (danger ? ' rc-danger' : '') + '" aria-pressed="' + on + '" onclick="rcSub(\'' + s + '\')">' + label + '</button>';
-  }
-  function rcDetail(c) {
-    const d = rc.d, now = d.now, j = rcJobOf(c.job);
-    let h = '<div class="rc-meta">' + rcPhone(c.phone) +
-      (c.cv ? '<button type="button" class="x-btn ghost sm" onclick="rcCv(\'' + c.id + '\')">' + ic('doc', 15) + 'السيرة الذاتية</button>' : '') +
-      (c.stage !== RC_HIRED && d.storage ? rcFileBtn('rcCvIn', c.cv ? 'تبديل السيرة' : 'رفع السيرة', 'rcCvPick(this)') : '') +
-      '<span class="x-small">' + esc([rcDate(c.at), c.by].filter(Boolean).join(' · ')) + '</span></div>';
-    if (c.stage === RC_HIRED) {
-      h += '<div class="ab-p"><div class="hd">' + ic('checkCircle', 18) + 'تم التعيين' + (c.emp ? '<span class="x-small" dir="ltr">' + esc(c.emp) + '</span>' : '') + '</div>' +
-        (c.start ? '<span class="x-small">المباشرة ' + esc(rcYmdText(c.start)) + '</span>' : '') + '</div>';
-    } else if (c.stage === RC_REJ) {
-      h += '<div class="ab-p"><div class="hd">' + rcPill('bad', 'مرفوض') + (c.reason ? '<span class="x-small">' + esc(c.reason) + '</span>' : '') +
-        '<button type="button" class="x-btn ghost sm" onclick="rcStage(\'فرز\', this)">' + ic('refresh', 15) + 'إرجاع</button></div></div>';
-    } else {
-      h += '<div class="x-field"><span class="x-label" id="rcStL">المرحلة</span><div class="x-seg full" role="tablist" aria-labelledby="rcStL">' + RC_FLOW.map(function (s) {
-        const on = s === c.stage;
-        return '<button type="button" role="tab" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + ' onclick="rcStage(\'' + s + '\', this)">' + s + '</button>';
-      }).join('') + '</div></div>';
-      if (c.stage === RC_OFFER && c.start) {
-        h += '<div class="rc-offer"><span><span class="x-small">المباشرة</span><b>' + esc(rcYmdText(c.start)) + '</b></span></div>';
-      }
-      h += '<div class="rc-acts">' + rcBtn('iv', ic('calendar', 16) + 'مقابلة جديدة') + (c.stage === RC_OFFER ? rcBtn('offer', ic('clipboard', 16) + 'العرض') : '') +
-        rcBtn('hire', ic('checkCircle', 16) + 'تعيين') + rcBtn('edit', ic('pen', 16) + 'تعديل') + rcBtn('reject', ic('x', 16) + 'رفض', true) + '</div>';
-      if (rc.sub === 'iv') h += '<div class="ab-p"><div class="hd">مقابلة جديدة</div>' + rcIvForm(null, c.id) + '</div>';
-      else if (rc.sub === 'offer') h += '<div class="ab-p"><div class="hd">العرض</div>' + rcOfferForm(c) + '</div>';
-      else if (rc.sub === 'hire') h += '<div class="ab-p"><div class="hd">تعيين ' + esc(c.name) + '</div>' + rcHireForm(c, j) + '</div>';
-      else if (rc.sub === 'edit') h += '<div class="ab-p">' + rcEditForm(c) + '</div>';
-      else if (rc.sub === 'reject') {
-        h += '<div class="x-alert bad" role="alertdialog" style="display:flex;flex-direction:column;gap:8px;"><span style="font-weight:700;">رفض ' + esc(c.name) + '؟</span>' +
-          '<input type="text" id="rcReason" class="x-input sm white" maxlength="200" placeholder="السبب" aria-label="السبب">' +
-          '<div class="rc-acts"><button type="button" class="x-btn danger sm" onclick="rcReject(this)">رفض</button><button type="button" class="x-btn ghost sm" onclick="rcSub(\'\')">إلغاء</button></div></div>';
-      }
-    }
-    const ivs = rcIvsOf(c.id);
-    if (ivs.length) {
-      h += '<div class="rc-sec"><span class="x-label">المقابلات</span>' + ivs.map(function (iv) {
-        return rcIvCard(iv, { now: now, manage: true, me: d.me, criteria: d.criteria, sub: rc.sub, open: c.stage !== RC_HIRED, active: rcActive(c) });
-      }).join('') + '</div>';
-    }
-    const prev = rcPrevOf(c.phone, c.id);
-    if (prev.length) h += rcPrevBox(prev);
-    h += pfBox('cand', c.id);
-    if (c.notes) h += '<div class="py-note"><span class="x-small">ملاحظات</span><span style="white-space:pre-wrap;">' + esc(c.notes) + '</span></div>';
-    if (c.log && c.log.length) {
-      h += '<div class="rc-sec"><span class="x-label">السجل</span><div class="rc-log">' + c.log.slice().reverse().map(function (e) {
-        return '<span><b>' + esc(e.t) + '</b> · ' + esc(atText(e.at)) + (e.by ? ' · ' + esc(e.by) : '') + '</span>';
-      }).join('') + '</div></div>';
-    }
-    return h;
-  }
-
-  // ── المتقدم قدّم قبل (نفس رقم الهاتف) — المرفوضين يبقون بالقاعدة ويطلعون هنا
-  function rcDigits(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
-  function rcPrevOf(phone, exceptId) {
-    const dg = rcDigits(phone);
-    if (dg.length < 7 || !rc.d) return [];
-    return rc.d.cands.filter(function (x) { return x.id !== exceptId && rcDigits(x.phone) === dg; }).sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); });
-  }
-  function rcPrevBox(prev) {
-    return '<div class="rc-sec"><span class="x-label">طلبات سابقة</span><div class="rc-prev">' + prev.map(function (x) {
-      const j = rcJobOf(x.job);
-      return '<button type="button" class="rc-pv" onclick="rcGoCand(\'' + esc(x.id) + '\')"><span class="ab-who"><b>' + esc(j ? j.title : '—') + '</b><span class="x-small">' +
-        esc([j && j.dept, rcDate(x.at)].filter(Boolean).join(' · ')) + (x.reason ? ' · ' + esc(x.reason) : '') + '</span></span>' + rcPill(RC_TONE[x.stage], x.stage) + '</button>';
-    }).join('') + '</div></div>';
-  }
-  window.rcPrevCheck = function () {
-    const box = document.getElementById('rnPrev');
-    if (!box || !rc.d) return;
-    const prev = rcPrevOf(val('rnPhone'), '');
-    box.innerHTML = prev.length ? '<div class="x-alert warn rc-pa" role="status"><b>قدّم سابقاً</b>' + prev.map(function (x) {
-      const j = rcJobOf(x.job);
-      return '<span>' + esc([j ? j.title : '', x.stage, rcDate(x.at)].filter(Boolean).join(' · ')) + (x.reason ? ' — ' + esc(x.reason) : '') + '</span>';
-    }).join('') + '</div>' : '';
-  };
-  window.rcSetDept = function (v) { rc.dept = v || ''; rc.job = ''; rc.open = ''; rcCands(); };
-  // ── بحث المقابلات: يشمل كل المقابلات (مو بس الفلتر المختار)
-  function rcIvQ(iv, q) {
-    const c = rcCandOf(iv.cand) || {}, j = rcJobOf(c.job);
-    return [c.name, c.phone, j && j.title, j && j.dept, iv.interviewerName, iv.place, iv.kind, iv.status].join(' ').toLowerCase().indexOf(q) !== -1;
-  }
-  window.rcIvSearch = function (v) { rc.iq = String(v || '').trim(); rc.iopen = ''; rc.sub = ''; rcIvs(); };
-  window.rmSearch = function (v) { rm.q = String(v || '').trim(); rm.open = ''; rm.sub = ''; rmRender(); };
-
-  // ── بطاقة المقابلة (نفسها بالتوظيف ومقابلاتي) ──
-  function rcIvCard(iv, o) {
-    const st = rcIvState(iv, o.now);
-    const mine = iv.interviewer === o.me;
-    const sched = iv.status === RC_SCHED;
-    let h = '<div class="rc-iv"><div class="rc-ivh"><b>' + rcWhen(iv.at, o.now) + '</b>' + rcPill('neutral', iv.kind) +
-      '<span class="rc-ivs">' + (iv.status === RC_DONE ? rcScore(iv.avg) : '') + rcPill(st[0], st[1]) + '</span></div>' +
-      '<span class="x-small rc-who">' + ic('user', 13) + esc([iv.interviewerName, iv.place].filter(Boolean).join(' · ')) + '</span>';
-    if (iv.status === RC_DONE) {
-      h += '<div class="rc-scores">' + o.criteria.map(function (c) {
-        const n = (iv.scores || {})[c] || 0;
-        return '<span class="rc-s"><span>' + esc(c) + '</span><span class="rc-dots" role="img" aria-label="' + n + ' من 5">' + [1, 2, 3, 4, 5].map(function (k) { return '<i' + (k <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span></span>';
-      }).join('') + '</div>' +
-        '<div class="rc-ivh">' + rcPill(RC_RECT[iv.rec], 'التوصية: ' + iv.rec) + (iv.evalBy && iv.evalBy !== iv.interviewerName ? '<span class="x-small">قيّم بواسطة ' + esc(iv.evalBy) + '</span>' : '') + '</div>' +
-        (iv.notes ? '<span class="rc-notes">' + esc(iv.notes) + '</span>' : '');
-    }
-    if (o.sub === 'ev:' + iv.id) return h + rcEvalForm(iv, o.criteria) + '</div>';
-    if (o.sub === 'ive:' + iv.id) return h + '<div class="rc-eval">' + rcIvForm(iv, iv.cand) + '</div></div>';
-    const b = [];
-    if ((o.manage || mine) && o.open && (sched || iv.status === RC_DONE)) {
-      b.push('<button type="button" class="x-btn sm' + (sched && iv.at < o.now ? '' : ' ghost') + '" onclick="rcSub(\'ev:' + iv.id + '\')">' + ic('star', 15) + (iv.status === RC_DONE ? 'تعديل التقييم' : 'التقييم') + '</button>');
-    }
-    if (sched && o.manage) b.push('<button type="button" class="x-btn ghost sm" onclick="rcSub(\'ive:' + iv.id + '\')">' + ic('pen', 15) + 'تعديل</button>');
-    if (sched && (o.manage || mine)) b.push('<button type="button" class="x-btn ghost sm" onclick="rcIvSt(\'' + iv.id + '\', \'' + RC_NOSHOW + '\', this)">لم يحضر</button>');
-    if (sched && o.manage) b.push('<button type="button" class="x-btn ghost sm rc-danger" onclick="rcIvSt(\'' + iv.id + '\', \'' + RC_CANCEL + '\', this)">إلغاء المقابلة</button>');
-    if (o.active && (iv.status === RC_CANCEL ? o.manage : iv.status === RC_NOSHOW && (o.manage || mine))) {
-      b.push('<button type="button" class="x-btn ghost sm" onclick="rcIvSt(\'' + iv.id + '\', \'' + RC_SCHED + '\', this)">' + ic('refresh', 15) + 'إرجاع</button>');
-    }
-    return h + (b.length ? '<div class="rc-acts">' + b.join('') + '</div>' : '') + '</div>';
-  }
-  function rcEvalForm(iv, criteria) {
-    return '<div class="rc-eval">' + criteria.map(function (c, i) {
-      const v = String((iv.scores || {})[c] || '');
-      return '<div class="rc-crit"><span class="x-label" id="reC' + i + 'L">' + esc(c) + '</span><div class="x-seg full" id="reC' + i + '" role="tablist" aria-labelledby="reC' + i + 'L">' + [1, 2, 3, 4, 5].map(function (n) {
-        const on = v === String(n);
-        return '<button type="button" role="tab" data-k="' + n + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + ' onclick="emKind(this)">' + n + '</button>';
-      }).join('') + '</div></div>';
-    }).join('') + segHtml('reRec', 'التوصية', RC_RECS.map(function (r) { return [r, r]; }), iv.rec) +
-      rcTa('reNotes', 'ملاحظات', iv.notes) + rcActs('reBtn', 'حفظ التقييم', 'rcEvSave(\'' + iv.id + '\')') + '</div>';
-  }
-  window.rcEvSave = function (id) {
-    const X = rcX(), crit = X.d.criteria, scores = {};
-    for (let i = 0; i < crit.length; i++) {
-      const v = segVal('reC' + i);
-      if (!v) { showToast('قيّم كل البنود', 'error'); return; }
-      scores[crit[i]] = parseInt(v, 10);
-    }
-    const rec = segVal('reRec');
-    if (!rec) { showToast('اختار التوصية', 'error'); return; }
-    rcPost({ action: 'recIvEval', id: id, scores: JSON.stringify(scores), rec: rec, notes: document.getElementById('reNotes').value }, 'انحفظ التقييم', document.getElementById('reBtn')).then(function (r) {
-      if (r) { X.sub = ''; rcReload(); }
-    });
-  };
-  window.rcIvSt = function (id, st, btn) {
-    const msg = {}; msg[RC_NOSHOW] = 'انسجّل: لم يحضر'; msg[RC_CANCEL] = 'انلغت المقابلة'; msg[RC_SCHED] = 'رجعت المقابلة';
-    rcPost({ action: 'recIvStatus', id: id, status: st }, msg[st], btn).then(function (r) { if (r) { rcX().sub = ''; rcReload(); } });
-  };
-  function rcIvForm(iv, cid) {
-    const d = rc.d;
-    const who = iv ? iv.interviewer : d.me;
-    const people = d.people.map(function (p) { return [p.username, p.name + (p.role ? ' · ' + p.role : '')]; });
-    if (iv && !people.some(function (p) { return p[0] === who; })) people.unshift([who, iv.interviewerName]);
-    return '<div class="rc-form">' +
-      '<div class="x-field"><label for="rvDate">التاريخ</label><input type="date" id="rvDate" class="x-input sm" value="' + esc(iv ? iv.at.slice(0, 10) : d.now.slice(0, 10)) + '"></div>' +
-      '<div class="x-field"><label for="rvTime">الوقت</label><input type="time" id="rvTime" class="x-input sm" value="' + esc(iv ? iv.at.slice(11, 16) : '10:00') + '"></div>' +
-      '<div class="full">' + segHtml('rvKind', 'النوع', RC_KINDS.map(function (k) { return [k, k]; }), iv ? iv.kind : RC_KINDS[0]) + '</div>' +
-      rcSel('rvWho', 'المقابل', people, who, 'full') +
-      rcIn('rvPlace', 'المكان', iv ? iv.place : '', ' maxlength="200" autocomplete="off"', 'full') + '</div>' +
-      rcActs('rvBtn', 'حفظ المقابلة', 'rcIvSave(\'' + (iv ? iv.id : '') + '\', \'' + cid + '\')');
-  }
-  window.rcIvSave = function (id, cid) {
-    const at = val('rvDate') + 'T' + val('rvTime');
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) { showToast('حدد التاريخ والوقت', 'error'); return; }
-    const who = val('rvWho');
-    rcPost({ action: 'recIvSave', id: id, cand: cid, at: at, kind: segVal('rvKind'), place: val('rvPlace'), interviewer: who }, null, document.getElementById('rvBtn')).then(function (r) {
-      if (!r) return;
-      showToast(r.pushed ? 'انحفظت المقابلة ووصل إشعار للمقابل' : 'انحفظت المقابلة', 'success');
-      rc.sub = '';
-      rcLoad();
-    });
-  };
-
-  // ── المراحل والعرض والتعيين ──
-  window.rcStage = function (s, btn) {
-    const c = rcCandOf(rc.open);
-    if (!c || s === c.stage) return;
-    if (s === RC_OFFER) { rc.sub = 'offer'; rcCands(); return; }
-    rcPost({ action: 'recStage', id: c.id, stage: s }, null, btn).then(function (r) {
-      if (!r) return;
-      showToast(c.stage === RC_REJ ? 'رجع المتقدم' : 'انتقل لمرحلة ' + s, 'success');
-      rc.sub = '';
-      if (rc.sf !== 'active' && rc.sf !== s) rc.sf = 'active';
-      rcLoad();
-    });
-  };
-  function rcOfferForm(c) {
-    return '<div class="rc-form">' +
-      '<div class="x-field"><label for="roStart">تاريخ المباشرة</label><input type="date" id="roStart" class="x-input sm" value="' + esc(c.start || '') + '"></div></div>' +
-      rcActs('roBtn', 'حفظ العرض', 'rcOffer()');
-  }
-  window.rcOffer = function () {
-    const c = rcCandOf(rc.open);
-    if (!c) return;
-    const f = { action: 'recStage', id: c.id, stage: RC_OFFER, start: val('roStart') };
-    rcPost(f, 'انحفظ العرض', document.getElementById('roBtn')).then(function (r) {
-      if (!r) return;
-      rc.sub = '';
-      if (rc.sf !== 'active' && rc.sf !== RC_OFFER) rc.sf = 'active';
-      rcLoad();
-    });
-  };
-  function rcHireForm(c, j) {
-    j = j || {};
-    return '<div class="rc-form">' +
-      rcIn('rhUser', 'اسم المستخدم', '', ' dir="ltr" style="text-align:right;" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32"') +
-      '<div class="x-field"><label for="rhPass">كلمة المرور</label><input type="password" id="rhPass" class="x-input sm" autocomplete="new-password"></div>' +
-      rcIn('rhDept', 'القسم', j.dept, ' maxlength="60" autocomplete="off"') + rcIn('rhTitle', 'المسمى الوظيفي', j.title, ' maxlength="60" autocomplete="off"') +
-      '<div class="full">' + segHtml('rhKind', 'نوع الدوام', [['office', 'مكتب'], ['field', 'ميداني']], j.kind || 'office') + '</div>' +
-      '<div class="x-field full"><label for="rhDate">تاريخ التعيين</label><input type="date" id="rhDate" class="x-input sm" value="' + esc(c.start || rc.d.now.slice(0, 10)) + '"></div>' +
-      '<div class="x-field"><label for="rhStart">بداية الدوام</label><input type="time" id="rhStart" class="x-input sm"></div>' +
-      '<div class="x-field"><label for="rhEnd">نهاية الدوام</label><input type="time" id="rhEnd" class="x-input sm"></div></div>' +
-      '<div class="rc-acts"><button type="button" class="x-btn sm" id="rhBtn" onclick="rcHire()">' + ic('checkCircle', 16) + 'تعيين وإنشاء الحساب</button><button type="button" class="x-btn ghost sm" onclick="rcSub(\'\')">إلغاء</button></div>';
-  }
-  window.rcHire = function () {
-    const c = rcCandOf(rc.open);
-    if (!c) return;
-    const f = { action: 'recHire', id: c.id, newUsername: val('rhUser'), newPassword: document.getElementById('rhPass').value, dept: val('rhDept'), title: val('rhTitle'), kind: segVal('rhKind'), hireDate: val('rhDate'), start: val('rhStart'), end: val('rhEnd') };
-    if (!/^[A-Za-z0-9._-]{3,32}$/.test(f.newUsername)) { showToast('اسم المستخدم بالإنجليزي، 3 أحرف أو أكثر', 'error'); return; }
-    if (f.newPassword.trim().length < 6) { showToast('كلمة المرور 6 أحرف أو أكثر', 'error'); return; }
-    rcPost(f, null, document.getElementById('rhBtn')).then(function (r) {
-      if (!r) return;
-      showToast('انضاف ' + c.name + ' للموظفين' + (r.closed ? ' · الوظيفة اكتملت' : ''), 'success');
-      rc.sub = '';
-      if (rc.sf !== RC_HIRED) rc.sf = 'active';
-      rc.open = '';
-      rcLoad();
-    });
-  };
-  window.rcReject = function (btn) {
-    const c = rcCandOf(rc.open);
-    if (!c) return;
-    rcPost({ action: 'recStage', id: c.id, stage: RC_REJ, reason: val('rcReason') }, 'انرفض المتقدم', btn).then(function (r) {
-      if (r) { rc.sub = ''; rc.open = ''; rcLoad(); }
-    });
-  };
-  function rcEditForm(c) {
-    return '<div class="rc-form">' + rcIn('ceName', 'الاسم الكامل', c.name, ' maxlength="80" autocomplete="off"') +
-      rcIn('cePhone', 'رقم الهاتف', c.phone, ' type="tel" dir="ltr" style="text-align:right;" maxlength="20" autocomplete="off"') +
-      rcSel('ceJob', 'الوظيفة', rc.d.jobs.map(function (j) { return [j.id, j.title]; }), c.job, 'full') +
-      '<div class="full">' + segHtml('ceSrc', 'المصدر', RC_SOURCES.map(function (s) { return [s, s]; }), c.source) + '</div>' +
-      rcTa('ceNotes', 'ملاحظات', c.notes, 'full') + '</div>' + rcActs('ceBtn', 'حفظ', 'rcEditSave()');
-  }
-  window.rcEditSave = function () {
-    const c = rcCandOf(rc.open);
-    if (!c) return;
-    const f = { action: 'recCandSave', id: c.id, name: val('ceName'), phone: val('cePhone'), job: val('ceJob'), source: segVal('ceSrc'), notes: document.getElementById('ceNotes').value };
-    if (!f.name) { showToast('اكتب الاسم', 'error'); return; }
-    rcPost(f, 'انحفظ', document.getElementById('ceBtn')).then(function (r) { if (r) { rc.sub = ''; rcLoad(); } });
-  };
-
-  // ── متقدم جديد + السيرة ──
-  function rcNewForm() {
-    const box = document.getElementById('rcNew');
-    if (!box) return;
-    const has = rc.d.jobs.some(function (j) { return j.open; });
-    box.setAttribute('data-n', has ? '1' : '0');
-    if (!has) {
-      box.innerHTML = '<h2 class="x-h2" id="rnT">متقدم جديد</h2><div class="x-empty plain">ما أكو وظائف مفتوحة</div>' +
-        '<button type="button" class="x-btn ghost block" onclick="rcTab(\'jobs\')">' + ic('plus', 18) + 'وظيفة جديدة</button>';
-      return;
-    }
-    box.innerHTML = '<h2 class="x-h2" id="rnT">متقدم جديد</h2>' +
-      rcIn('rnName', 'الاسم الكامل', '', ' maxlength="80" autocomplete="off"') +
-      rcIn('rnPhone', 'رقم الهاتف', '', ' type="tel" dir="ltr" style="text-align:right;" maxlength="20" autocomplete="off" oninput="rcPrevCheck()"') +
-      '<div id="rnPrev"></div>' +
-      '<div class="x-field"><label for="rnJob">الوظيفة</label><select id="rnJob" class="x-select sm"></select></div>' +
-      segHtml('rnSrc', 'المصدر', RC_SOURCES.map(function (s) { return [s, s]; }), RC_SOURCES[0]) +
-      (rc.d.storage ? '<div class="x-field"><span class="x-label">السيرة الذاتية</span><div class="rc-file">' + rcFileBtn('rnCv', 'اختيار ملف', 'rcNewCv(this)') + '<span class="nm" id="rnCvN"></span></div></div>' : '') +
-      rcTa('rnNotes', 'ملاحظات', '') +
-      '<button type="button" class="x-btn block" id="rnBtn" onclick="rcAdd()">' + ic('plus', 18) + '<span>إضافة المتقدم</span></button>';
-    rcNewJobs();
-  }
-  function rcNewJobs() {
-    const box = document.getElementById('rcNew');
-    if (!box) return;
-    const jobs = rc.d.jobs.filter(function (j) { return j.open; });
-    if ((box.getAttribute('data-n') === '1') !== (jobs.length > 0)) { rcNewForm(); return; }
-    const sel = document.getElementById('rnJob');
-    if (!sel) return;
-    const cur = sel.value || rc.job;
-    sel.innerHTML = jobs.map(function (j) { return '<option value="' + esc(j.id) + '"' + (j.id === cur ? ' selected' : '') + '>' + esc(j.title) + '</option>'; }).join('');
-  }
-  window.rcNewCv = function (inp) {
-    const f = inp.files && inp.files[0];
-    const bad = rcCvOk(f);
-    if (bad) { inp.value = ''; showToast(rcErr(bad), 'error'); }
-    document.getElementById('rnCvN').textContent = f && !bad ? f.name : '';
-    document.getElementById('rnCvL').textContent = f && !bad ? 'تغيير' : 'اختيار ملف';
-  };
-  window.rcAdd = function () {
-    const name = val('rnName'), job = val('rnJob');
-    if (!name) { showToast('اكتب الاسم', 'error'); return; }
-    if (!job) { showToast('اختار الوظيفة', 'error'); return; }
-    const inp = document.getElementById('rnCv'), file = (inp && inp.files && inp.files[0]) || null;
-    const bad = rcCvOk(file);
-    if (bad) { showToast(rcErr(bad), 'error'); return; }
-    const btn = document.getElementById('rnBtn'), lab = btn.querySelector('span');
-    btn.disabled = true;
-    rcSend({ action: 'recCandSave', name: name, phone: val('rnPhone'), job: job, source: segVal('rnSrc'), notes: document.getElementById('rnNotes').value }, file,
-      file ? function (p) { lab.textContent = 'جارٍ الرفع ' + p + '%'; } : null).then(function (d) {
-      btn.disabled = false;
-      lab.textContent = 'إضافة المتقدم';
-      if (d.result !== 'success') { showToast(rcErr(d.error), 'error'); return; }
-      showToast(d.cvError ? 'انضاف المتقدم بدون السيرة: ' + rcErr(d.cvError) : 'انضاف المتقدم', d.cvError ? 'error' : 'success');
-      ['rnName', 'rnPhone', 'rnNotes'].forEach(function (id) { document.getElementById(id).value = ''; });
-      if (inp) { inp.value = ''; document.getElementById('rnCvN').textContent = ''; document.getElementById('rnCvL').textContent = 'اختيار ملف'; }
-      rc.open = d.id || ''; rc.sub = ''; rc.sf = 'active'; rc.q = ''; rc.dept = ''; rc.job = '';
-      const pv = document.getElementById('rnPrev');
-      if (pv) pv.innerHTML = '';
-      const q = document.getElementById('rcQ');
-      if (q) q.value = '';
-      rcLoad();
-    });
-  };
-  window.rcCvPick = function (inp) {
-    const file = inp.files && inp.files[0];
-    if (!file) return;
-    const bad = rcCvOk(file);
-    if (bad) { inp.value = ''; showToast(rcErr(bad), 'error'); return; }
-    const lab = document.getElementById('rcCvInL');
-    rcSend({ action: 'recCvUpload', id: rc.open }, file, function (p) { if (lab) lab.textContent = 'جارٍ الرفع ' + p + '%'; }).then(function (d) {
-      if (d.result !== 'success') { showToast(rcErr(d.error), 'error'); rcCands(); return; }
-      showToast('انرفعت السيرة', 'success');
-      rcLoad();
-    });
-  };
-  window.rcCv = function (id) {
-    let f = null;
-    if (rcX() === rm) { const c = rm.d && rm.d.cands[id]; if (c && c.cv) f = { name: c.cvName, size: c.cvSize }; }
-    else { const c = rcCandOf(id); if (c && c.cv) f = { name: c.cv.name, size: c.cv.size }; }
-    if (!f) return;
-    loadFilesJs().then(function () {
-      window.flViewer(f, function (mode) {
-        return hrGet('recCvLink&id=' + encodeURIComponent(id) + '&mode=' + mode).then(function (d) { if (d.result !== 'success') throw d.error || 'x'; return d; });
-      });
-    }).catch(function () { showToast('تعذّر التحميل', 'error'); });
-  };
-
-  // ── المقابلات (كل المقابلات) ──
-  function rcIvMatch(iv, f, now, me) {
-    if (f === 'up') return iv.status === RC_SCHED && iv.at >= now;
-    if (f === 'due') return iv.status === RC_SCHED && iv.at < now;
-    if (f === 'done') return iv.status === RC_DONE || iv.status === RC_NOSHOW;
-    return iv.interviewer === me && iv.status !== RC_CANCEL;
-  }
-  function rcIvSort(f) { return f === 'done' ? function (a, b) { return b.at.localeCompare(a.at); } : function (a, b) { return a.at.localeCompare(b.at); }; }
-  function rcIvChips(filters, cur, ivs, now, me, fn) {
-    return filters.map(function (f) {
-      const n = ivs.filter(function (iv) { return rcIvMatch(iv, f[0], now, me); }).length;
-      const on = cur === f[0];
-      return '<button type="button" class="x-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="' + fn + '(\'' + f[0] + '\')">' + f[1] + '<span class="n">' + n + '</span></button>';
-    }).join('');
-  }
-  function rcGroups(rows, now, rowFn) {
-    let last = '', h = '';
-    rows.forEach(function (iv) {
-      const day = iv.at.slice(0, 10);
-      if (day !== last) { last = day; h += '<div class="rc-day">' + esc(rcDayLabel(day, now)) + '</div>'; }
-      h += rowFn(iv);
-    });
-    return h;
-  }
-  function rcIvRow(iv, name, sub, open, fn, now) {
-    const st = rcIvState(iv, now);
-    return '<button type="button" class="rc-row iv" aria-expanded="' + open + '" onclick="' + fn + '(\'' + iv.id + '\')">' +
-      '<span class="rc-time"><bdi dir="ltr">' + esc(iv.at.slice(11, 16)) + '</bdi></span>' +
-      '<span class="ab-who"><b>' + esc(name) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
-      '<span class="rc-mid">' + rcPill('neutral', iv.kind) + (iv.status === RC_DONE ? rcScore(iv.avg) : '') + '</span>' +
-      '<span class="ab-st">' + rcPill(st[0], st[1]) + '</span></button>';
-  }
-  function rcIvs() {
-    const d = rc.d, now = d.now;
-    const q = rc.iq.toLowerCase();
-    document.getElementById('riF').innerHTML = rcIvChips(RC_IF, q ? '' : rc.ivf, d.ivs, now, d.me, 'rcSetIvF');
-    const rows = q ? d.ivs.filter(function (iv) { return rcIvQ(iv, q); }).sort(function (a, b) { return b.at.localeCompare(a.at); }) :
-      d.ivs.filter(function (iv) { return rcIvMatch(iv, rc.ivf, now, d.me); }).sort(rcIvSort(rc.ivf));
-    document.getElementById('riMeta').textContent = rows.length + ' مقابلة';
-    document.getElementById('riList').innerHTML = rows.length ? rcGroups(rows, now, function (iv) {
-      const c = rcCandOf(iv.cand) || { name: '', job: '', stage: '' };
-      const j = rcJobOf(c.job);
-      const open = rc.iopen === iv.id;
-      return rcIvRow(iv, c.name, [j ? j.title : '', iv.interviewerName].filter(Boolean).join(' · '), open, 'rcIvToggle', now) +
-        (open ? '<div class="ab-det"><div class="rc-meta">' + rcPhone(c.phone) +
-          (c.cv ? '<button type="button" class="x-btn ghost sm" onclick="rcCv(\'' + c.id + '\')">' + ic('doc', 15) + 'السيرة الذاتية</button>' : '') +
-          '<button type="button" class="x-btn ghost sm" onclick="rcGoCand(\'' + c.id + '\')">' + ic('user', 15) + 'ملف المتقدم</button>' + rcPill(RC_TONE[c.stage], c.stage) + '</div>' +
-          rcIvCard(iv, { now: now, manage: true, me: d.me, criteria: d.criteria, sub: rc.sub, open: c.stage !== RC_HIRED, active: rcActive(c) }) + '</div>' : '');
-    }) : '<div class="x-empty plain">ما أكو مقابلات</div>';
-  }
-  window.rcSetIvF = function (f) { rc.ivf = f; rc.iopen = ''; rc.sub = ''; if (rc.iq) { rc.iq = ''; const q = document.getElementById('riQ'); if (q) q.value = ''; } rcIvs(); };
-  window.rcIvToggle = function (id) { rc.iopen = rc.iopen === id ? '' : id; rc.sub = ''; rcIvs(); };
-  window.rcGoCand = function (id) {
-    const c = rcCandOf(id);
-    if (!c) return;
-    rc.tab = 'cands'; rc.open = id; rc.sub = ''; rc.job = ''; rc.dept = ''; rc.q = ''; rc.sf = rcActive(c) ? 'active' : c.stage;
-    const qi = document.getElementById('rcQ');
-    if (qi) qi.value = '';
-    rcTabsHtml();
-    rcRender();
-  };
-
-  // ── الوظائف ──
-  function rcJobs() {
-    const d = rc.d;
-    const rows = d.jobs.slice().sort(function (a, b) { return (b.open - a.open) || (b.at || '').localeCompare(a.at || ''); });
-    document.getElementById('rjMeta').textContent = rows.filter(function (j) { return j.open; }).length + ' مفتوحة';
-    document.getElementById('rjList').innerHTML = rows.length ? rows.map(rcJobRow).join('') : '<div class="x-empty plain">ما أكو وظائف</div>';
-  }
-  function rcJobRow(j) {
-    const open = rc.jopen === j.id;
-    const cs = rc.d.cands.filter(function (c) { return c.job === j.id; });
-    const hired = cs.filter(function (c) { return c.stage === RC_HIRED; }).length;
-    const sub = [j.dept, j.kind === 'field' ? 'ميداني' : 'مكتب'].filter(Boolean).join(' · ');
-    let det = '';
-    if (open) {
-      const by = {};
-      cs.forEach(function (c) { by[c.stage] = (by[c.stage] || 0) + 1; });
-      det = '<div class="ab-det">' + (cs.length ? '<div class="rc-stg">' + RC_FLOW.concat([RC_HIRED, RC_REJ]).filter(function (s) { return by[s]; }).map(function (s) { return rcPill(RC_TONE[s], s + ' ' + by[s]); }).join('') + '</div>' : '') +
-        rcJobForm(j) + '</div>';
-    }
-    return '<button type="button" class="rc-row" aria-expanded="' + open + '" onclick="rcJobToggle(\'' + j.id + '\')">' +
-      '<span class="x-av' + (j.open ? '' : ' soft') + '">' + ic('brief', 18) + '</span>' +
-      '<span class="ab-who"><b>' + esc(j.title) + '</b><span class="x-small">' + esc(sub) + '</span></span>' +
-      '<span class="rc-mid"><span>' + cs.length + ' متقدم</span><span class="rc-dim">·</span><span>تعيين ' + hired + ' من ' + j.count + '</span></span>' +
-      '<span class="ab-st">' + rcPill(j.open ? 'good' : 'neutral', j.open ? 'مفتوحة' : 'مغلقة') + '</span></button>' + det;
-  }
-  window.rcJobToggle = function (id) { rc.jopen = rc.jopen === id ? '' : id; rcJobs(); };
-  function rcJobForm(j) {
-    const p = j ? 'je' : 'jn';
-    return (j ? '' : '<h2 class="x-h2" id="rjNewT">وظيفة جديدة</h2>') + '<div class="rc-form">' +
-      rcIn(p + 'Title', 'المسمى الوظيفي', j ? j.title : '', ' maxlength="80" autocomplete="off"', 'full') +
-      rcIn(p + 'Dept', 'القسم', j ? j.dept : '', ' maxlength="60" autocomplete="off"') +
-      rcIn(p + 'Count', 'العدد المطلوب', j ? j.count : 1, ' type="number" min="1" max="99" inputmode="numeric"') +
-      '<div class="full">' + segHtml(p + 'Kind', 'نوع الدوام', [['office', 'مكتب'], ['field', 'ميداني']], j ? j.kind : 'office') + '</div>' +
-      rcTa(p + 'Desc', 'الوصف', j ? j.desc : '', 'full') + '</div>' +
-      (j ? '<div class="x-list"><div class="x-li"><div class="x-titles"><span class="t">الوظيفة مفتوحة</span></div><button type="button" class="x-switch" role="switch" id="jeOpen" aria-label="الوظيفة مفتوحة" aria-checked="' + j.open + '" onclick="this.setAttribute(\'aria-checked\', this.getAttribute(\'aria-checked\') === \'true\' ? \'false\' : \'true\')"></button></div></div>' : '') +
-      '<div class="rc-acts"><button type="button" class="x-btn' + (j ? ' sm' : ' block') + '" id="' + p + 'Btn" onclick="rcJobSave(\'' + (j ? j.id : '') + '\')">' + ic(j ? 'check' : 'plus', j ? 16 : 18) + (j ? 'حفظ' : 'إضافة الوظيفة') + '</button>' +
-      (j ? '<button type="button" class="x-btn ghost sm" onclick="rcGoJob(\'' + j.id + '\')">' + ic('people', 16) + 'المتقدمين</button>' : '') + '</div>';
-  }
-  window.rcJobSave = function (id) {
-    const p = id ? 'je' : 'jn';
-    const f = { action: 'recJobSave', id: id, title: val(p + 'Title'), dept: val(p + 'Dept'), count: val(p + 'Count') || '1', kind: segVal(p + 'Kind'), desc: document.getElementById(p + 'Desc').value };
-    if (!f.title) { showToast('اكتب المسمى الوظيفي', 'error'); return; }
-    if (id) f.open = swOn('jeOpen');
-    rcPost(f, id ? 'انحفظت الوظيفة' : 'انضافت الوظيفة', document.getElementById(p + 'Btn')).then(function (r) {
-      if (!r) return;
-      if (!id) { ['jnTitle', 'jnDept', 'jnDesc'].forEach(function (x) { document.getElementById(x).value = ''; }); document.getElementById('jnCount').value = '1'; }
-      rcLoad();
-    });
-  };
-  window.rcGoJob = function (id) {
-    rc.tab = 'cands'; rc.job = id; rc.dept = ''; rc.sf = 'active'; rc.open = ''; rc.sub = ''; rc.q = '';
-    const qi = document.getElementById('rcQ');
-    if (qi) qi.value = '';
-    rcTabsHtml();
-    rcRender();
-  };
-
-  // ═════════════ مقابلاتي (المقابل — أي مستخدم) ═════════════
-  window.buildMyInterviews = function () {
-    rm.open = ''; rm.sub = ''; rm.f = ''; rm.q = ''; rm.d = null;
-    setPage('مقابلاتي', '');
-    document.getElementById('adminContent').innerHTML = '<section class="x-card flush" aria-labelledby="rmT"><div class="x-card-head" style="padding:14px 20px 6px;"><h2 id="rmT">مقابلاتي</h2><span class="meta" id="rmMeta"></span></div>' +
-      '<div class="rc-tools"><div class="x-search">' + ic('search', 18) + '<input type="search" id="rmQ" class="x-input sm" placeholder="بحث" aria-label="بحث" oninput="rmSearch(this.value)"></div></div>' +
-      '<div class="x-chips rc-chips" id="rmF"></div><div id="rmList"><div class="x-loading">جارٍ التحميل...</div></div></section>';
-    rmLoad();
-  };
-  function rmLoad() {
-    return hrGet('recMine').then(function (d) {
-      const list = document.getElementById('rmList');
-      if (!list) return;
-      if (d.result !== 'success') { list.innerHTML = '<div class="x-alert bad" style="margin:14px;">' + rcErr(d.error) + '</div>'; return; }
-      rm.d = d;
-      if (!rm.f) rm.f = d.ivs.some(function (iv) { return rcIvMatch(iv, 'due', d.now, d.me); }) ? 'due' : 'up';
-      rmRender();
-    }).catch(function () { const l = document.getElementById('rmList'); if (l) l.innerHTML = '<div class="x-alert bad" style="margin:14px;">تعذّر الاتصال بالخادم</div>'; });
-  }
-  function rmRender() {
-    const d = rm.d;
-    if (!d || !document.getElementById('rmList')) return;
-    const now = d.now;
-    const q = rm.q.toLowerCase();
-    document.getElementById('rmF').innerHTML = rcIvChips(RM_F, q ? '' : rm.f, d.ivs, now, d.me, 'rmSetF');
-    const rows = q ? d.ivs.filter(function (iv) { const c = d.cands[iv.cand] || {}; return [c.name, c.phone, c.job, iv.place, iv.kind, iv.status].join(' ').toLowerCase().indexOf(q) !== -1; }).sort(function (a, b) { return b.at.localeCompare(a.at); }) :
-      d.ivs.filter(function (iv) { return rcIvMatch(iv, rm.f, now, d.me); }).sort(rcIvSort(rm.f));
-    document.getElementById('rmMeta').textContent = rows.length + ' مقابلة';
-    document.getElementById('rmList').innerHTML = rows.length ? rcGroups(rows, now, function (iv) {
-      const c = d.cands[iv.cand] || { name: '', job: '', stage: '' };
-      const open = rm.open === iv.id;
-      return rcIvRow(iv, c.name, [c.job, iv.place].filter(Boolean).join(' · '), open, 'rmToggle', now) +
-        (open ? '<div class="ab-det">' + ((c.phone || c.cv) ? '<div class="rc-meta">' + rcPhone(c.phone) +
-          (c.cv ? '<button type="button" class="x-btn ghost sm" onclick="rcCv(\'' + c.id + '\')">' + ic('doc', 15) + 'السيرة الذاتية</button>' : '') + '</div>' : '') +
-          rcIvCard(iv, { now: now, manage: false, me: d.me, criteria: d.criteria, sub: rm.sub, open: c.stage !== RC_HIRED, active: rcActive(c) }) + '</div>' : '');
-    }) : '<div class="x-empty plain">ما أكو مقابلات</div>';
-  }
-  window.rmSetF = function (f) { rm.f = f; rm.open = ''; rm.sub = ''; if (rm.q) { rm.q = ''; const q = document.getElementById('rmQ'); if (q) q.value = ''; } rmRender(); };
-  window.rmToggle = function (id) { rm.open = rm.open === id ? '' : id; rm.sub = ''; rmRender(); };
 
   // ═════════════ سجل العمليات (الإدارة والمالك) ═════════════
   // كل حركة بالنظام: منو سوّاها، شوكت، وعلى منو. الجملة تنبني من تفاصيل العملية المحفوظة بالسيرفر.
@@ -3495,16 +2680,6 @@
     erSave: ['hr', function (d) { return { t: (d.kind === 'cus' ? 'سلّم عهدة لـ ' : 'سجّل عقوبة على ') + alNm(d.target), s: [d.cat, d.title] }; }],
     erReturn: ['hr', function (d) { return { t: d.op === 'undo' ? 'ألغى إرجاع عهدة' : 'استلم عهدة راجعة' }; }],
     erDelete: ['hr', function (d) { return { t: 'حذف ' + (d.kind === 'cus' ? 'عهدة' : 'عقوبة') + ' من ملف ' + alNm(d.target), s: [d.title], tone: 'bad' }; }],
-    recJobSave: ['hr', function (d) { return { t: 'حفظ وظيفة ' + d.title }; }],
-    recCandAdd: ['hr', function (d) { return { t: 'أضاف متقدم ' + d.name }; }],
-    recCandSave: ['hr', function (d) { return { t: 'عدّل بيانات المتقدم ' + d.name }; }],
-    recCvUpload: ['hr', function (d) { return { t: 'رفع سيرة ذاتية' + (d.name ? ' لـ ' + d.name : '') }; }],
-    recStage: ['hr', function (d) { return { t: 'نقل ' + (d.name || 'متقدم') + ' إلى مرحلة ' + d.stage, tone: d.stage === 'مرفوض' ? 'bad' : '' }; }],
-    recIvSave: ['hr', function (d) { return { t: 'حدد مقابلة', s: [String(d.at || '').replace('T', ' ').slice(0, 16), alNm(d.who)] }; }],
-    recIvStatus: ['hr', function (d) { return { t: 'غيّر حالة مقابلة إلى ' + d.status }; }],
-    recIvEval: ['hr', function (d) { return { t: 'قيّم مقابلة', s: ['المعدل ' + d.avg, d.rec] }; }],
-    recHire: ['hr', function (d) { return { t: 'عيّن متقدم بحساب ' + d.login }; }],
-    interviewReminders: ['hr', function (d) { return { t: 'أرسل تذكير المقابلات', s: [alD(d.date), d.sent + ' تذكير'] }; }],
     attPunch: ['att', function (d) { return { t: 'سجّل ' + alType(d.type) + ' من التطبيق', s: [d.site, d.dist !== '' && d.dist != null ? d.dist + ' م' : ''].concat(d.flags || []) }; }],
     attManual: ['att', function (d) { return { t: 'أضاف ' + alType(d.type) + ' يدوي لـ ' + alNm(d.target), s: [alD(d.ymd) + ' ' + (d.hm || ''), d.note] }; }],
     attFixDay: ['att', function (d) { return { t: 'عدّل دوام ' + alNm(d.target), s: [alD(d.ymd), (d.in || '—') + ' ← ' + (d.out || '—'), d.reason, d.note] }; }],
